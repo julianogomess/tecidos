@@ -1,39 +1,73 @@
-import datetime as dt
-
+import pytest
 from fastapi.testclient import TestClient
 
-from atendimento_tecidos.graph.graph import build_appointment_graph, route_by_intent
+from atendimento_tecidos.graph.graph import build_conversation_graph, route_by_intent
 from atendimento_tecidos.prompts.v1.identify_intent import IntentSchema
 from atendimento_tecidos.prompts.v1.message_generator import MessageSchema
 from atendimento_tecidos.server import create_app
-from atendimento_tecidos.services.appointment_service import AppointmentService
+from atendimento_tecidos.services.catalog_service import CatalogService
+from atendimento_tecidos.services.faq_service import FaqService
 from atendimento_tecidos.services.openrouter_service import StructuredResult
+from atendimento_tecidos.services.social_media_service import SocialMediaService
+from atendimento_tecidos.services.support_service import SupportService
 from tests.fakes import FakeLLM
 
-
-def _future_iso() -> str:
-    d = dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=10)
-    return d.replace(hour=10, minute=0, second=0, microsecond=0).isoformat()
+MENU = "Olá! Posso ajudar com: atendente humano, dúvidas, redes sociais ou recomendação de tecidos."
 
 
 def _client(llm: FakeLLM) -> TestClient:
-    graph = build_appointment_graph(llm, AppointmentService())
+    graph = build_conversation_graph(
+        llm, CatalogService(), FaqService(), SocialMediaService(), SupportService()
+    )
     return TestClient(create_app(graph))
 
 
 def test_route_by_intent():
-    assert route_by_intent({"intent": "schedule"}) == "schedule"
-    assert route_by_intent({"intent": "cancel"}) == "cancel"
+    assert route_by_intent({"intent": "human_support"}) == "human_support"
+    assert route_by_intent({"intent": "faq"}) == "faq"
+    assert route_by_intent({"intent": "social_media"}) == "social_media"
+    assert route_by_intent({"intent": "product_recommendation"}) == "product_recommendation"
     assert route_by_intent({"intent": "unknown"}) == "message"
-    assert route_by_intent({"intent": "schedule", "error": "x"}) == "message"
+    assert route_by_intent({"intent": "faq", "error": "x"}) == "message"
     assert route_by_intent({}) == "message"
 
 
-def test_short_question_returns_422():
+def test_greeting_oi_returns_200_unknown():
+    llm = FakeLLM({
+        IntentSchema: StructuredResult(success=True, data=IntentSchema(intent="unknown")),
+        MessageSchema: StructuredResult(success=True, data=MessageSchema(message=MENU)),
+    })
+    res = _client(llm).post("/chat", json={"question": "oi"})
+    assert res.status_code == 200
+    body = res.json()
+    assert body["intent"] == "unknown"
+    assert body["messages"][-1] == {"type": "ai", "content": MENU}
+
+
+@pytest.mark.parametrize("question", ["", "   "])
+def test_empty_question_returns_422(question):
     llm = FakeLLM({})
-    res = _client(llm).post("/chat", json={"question": "curto"})
+    res = _client(llm).post("/chat", json={"question": question})
     assert res.status_code == 422
     assert llm.calls == []
+
+
+def test_chat_product_flow():
+    llm = FakeLLM({
+        IntentSchema: StructuredResult(
+            success=True,
+            data=IntentSchema(intent="product_recommendation", fabricType="tricoline"),
+        ),
+        MessageSchema: StructuredResult(
+            success=True, data=MessageSchema(message="Encontrei tricolines para você!")
+        ),
+    })
+    res = _client(llm).post("/chat", json={"question": "Quero tricoline"})
+    assert res.status_code == 200
+    body = res.json()
+    assert body["intent"] == "product_recommendation"
+    assert body["actionSuccess"] is True
+    assert isinstance(body["actionData"], list) and body["actionData"]
 
 
 def test_chat_llm_down_returns_200_with_fallback():
@@ -41,7 +75,7 @@ def test_chat_llm_down_returns_200_with_fallback():
         IntentSchema: StructuredResult(success=False, error="down"),
         MessageSchema: StructuredResult(success=False, error="down"),
     })
-    res = _client(llm).post("/chat", json={"question": "Quero agendar uma consulta"})
+    res = _client(llm).post("/chat", json={"question": "Quero tricoline"})
     assert res.status_code == 200
     body = res.json()
     assert body["intent"] == "unknown"
@@ -54,6 +88,6 @@ def test_graph_exception_returns_500():
         async def ainvoke(self, *_a, **_k):
             raise RuntimeError("x")
 
-    res = TestClient(create_app(Boom())).post("/chat", json={"question": "Quero agendar uma consulta"})
+    res = TestClient(create_app(Boom())).post("/chat", json={"question": "Quero tricoline"})
     assert res.status_code == 500
     assert res.json() == {"error": "An error occurred while processing your request."}

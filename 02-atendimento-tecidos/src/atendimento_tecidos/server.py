@@ -1,15 +1,16 @@
 import logging
+from typing import Annotated
 
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from langchain_core.messages import HumanMessage
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, StringConstraints
 
 logger = logging.getLogger(__name__)
 
 
 class ChatRequest(BaseModel):
-    question: str = Field(min_length=10)
+    question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
 def create_app(graph=None) -> FastAPI:

@@ -1,3 +1,91 @@
 # Tecidos Aurora - Atendimento
 
-Chat de atendimento da Tecidos Aurora — em construção; ver README completo ao fim do plano.
+Demo de um chat de atendimento para a loja fictícia **Tecidos Aurora**, feita com LangGraph e FastAPI. O cliente manda uma pergunta em texto livre; um modelo (via OpenRouter) identifica a intenção e o grafo encaminha para um dos 4 atendimentos. Todos os dados (catálogo, FAQ, redes, atendentes) ficam fixos no código; não há integração real com marketplaces, CRM ou WhatsApp. Cada `POST /chat` é independente (sem memória entre mensagens).
+
+## Fluxo
+
+```
+POST /chat
+   |
+identifyIntent  (LLM extrai intenção e dados)
+   |
+   +-- human_support ----------+
+   +-- faq ---------------------+
+   +-- social_media -------------+--> message (LLM escreve a resposta) --> fim
+   +-- product_recommendation ---+
+   +-- unknown / erro -----------+   (resposta com o menu de atendimentos)
+```
+
+## Os 4 atendimentos
+
+| Intenção | Exemplo de pergunta |
+|---|---|
+| `human_support`: abre chamado (exige nome e assunto) e devolve protocolo `AUR-...`, atendente, horário e WhatsApp | "Meu nome é Ana Paula e quero falar com um atendente sobre um pedido que chegou com defeito" |
+| `faq`: responde dúvidas gerais | "Vocês cobram frete? Qual o valor mínimo para frete grátis?" |
+| `social_media`: links das redes da loja | "Qual é o Instagram de vocês?" |
+| `product_recommendation`: até 3 produtos do catálogo (Mercado Livre e Shopee), mais baratos primeiro | "Quero um tecido de linho para fazer cortinas, até 60 reais o metro" |
+
+Mensagens sem intenção clara (ex.: "oi") recebem o menu com os 4 atendimentos.
+
+## Onde ficam os dados
+
+Para mudar o conteúdo, edite as constantes em `src/atendimento_tecidos/services/`:
+
+- `catalog_service.py`: `PRODUCTS` (produtos, preços, marketplace, links)
+- `faq_service.py`: `FAQ` (perguntas e respostas)
+- `social_media_service.py`: `SOCIAL_MEDIA` (redes e links)
+- `support_service.py`: `ATTENDANTS`, `BUSINESS_HOURS`, `SUPPORT_WHATSAPP`
+
+O nome da loja está em `src/atendimento_tecidos/company.py`. Os prompts ficam em `src/atendimento_tecidos/prompts/v1/`.
+
+## Pré-requisitos
+
+- [uv](https://docs.astral.sh/uv/)
+- Variáveis de ambiente: `UV_SYSTEM_CERTS=1` (usa os certificados do sistema) e, no Windows, `PYTHONUTF8=1`.
+- Uma chave do [OpenRouter](https://openrouter.ai/): copie `.env.example` para `.env` e preencha `OPENROUTER_API_KEY`.
+
+Modelos usados (gratuitos, com fallback nesta ordem, definidos em `config.py`):
+`baidu/ernie-5.5-flash-preview:free`, `nvidia/nemotron-3.5-super-vl:free`, `particle-ai/particle-1:free`.
+
+## Rodar o servidor
+
+```bash
+uv run python -m atendimento_tecidos.main
+```
+
+O servidor sobe em `http://localhost:3000`. Uma pergunta vazia (ou só espaços) retorna 422.
+
+curl:
+
+```bash
+curl -X POST -H 'Content-type: application/json' \
+  --data '{"question": "Qual o prazo de entrega dos tecidos?"}' \
+  localhost:3000/chat
+```
+
+PowerShell (enviando o corpo em UTF-8, para preservar acentos):
+
+```powershell
+$body = '{"question": "Quero um tecido de linho para fazer cortinas, até 60 reais o metro"}'
+Invoke-RestMethod -Uri http://localhost:3000/chat -Method Post `
+  -ContentType 'application/json; charset=utf-8' `
+  -Body ([System.Text.Encoding]::UTF8.GetBytes($body))
+```
+
+A resposta traz `intent`, `actionSuccess`, `actionData` e a lista `messages`; a última mensagem (`type: "ai"`) é o texto para o cliente.
+
+## Testes
+
+```bash
+uv run pytest                 # tudo (os e2e são pulados sem OPENROUTER_API_KEY)
+uv run pytest -m "not e2e"    # só unitários, com LLM falso
+uv run pytest -m e2e -s       # e2e com o OpenRouter de verdade (um por atendimento + saudação)
+```
+
+## LangGraph Studio / dev server
+
+```bash
+uv run langgraph dev
+```
+
+O grafo `atendimento_tecidos` é exposto por `langgraph.json` (`graph/factory.py:graph`).

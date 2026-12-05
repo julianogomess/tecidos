@@ -20,10 +20,3 @@ class GraphState(TypedDict, total=False):
     actionError: str
     actionData: Any
     error: str
-    # Chaves médicas legadas: mantidas até a Task 5 remover os módulos médicos.
-    patientName: str
-    professionalId: int
-    professionalName: str
-    datetime: str
-    reason: str
-    appointmentData: Any

@@ -3,16 +3,22 @@ from typing import Literal
 
 from langgraph.graph import END, START, StateGraph
 
-from atendimento_tecidos.graph.nodes.canceller import create_canceller_node
+from atendimento_tecidos.graph.nodes.faq import create_faq_node
+from atendimento_tecidos.graph.nodes.human_support import create_human_support_node
 from atendimento_tecidos.graph.nodes.identify_intent import create_identify_intent_node
 from atendimento_tecidos.graph.nodes.message_generator import create_message_generator_node
-from atendimento_tecidos.graph.nodes.scheduler import create_scheduler_node
+from atendimento_tecidos.graph.nodes.product_recommendation import (
+    create_product_recommendation_node,
+)
+from atendimento_tecidos.graph.nodes.social_media import create_social_media_node
 from atendimento_tecidos.graph.state import GraphState
 
 logger = logging.getLogger(__name__)
 
 
-def route_by_intent(state: GraphState) -> Literal["schedule", "cancel", "message"]:
+def route_by_intent(
+    state: GraphState,
+) -> Literal["human_support", "faq", "social_media", "product_recommendation", "message"]:
     intent = state.get("intent")
     if state.get("error") or not intent or intent == "unknown":
         return "message"
@@ -20,21 +26,35 @@ def route_by_intent(state: GraphState) -> Literal["schedule", "cancel", "message
     return intent  # type: ignore[return-value]
 
 
-def build_appointment_graph(llm_client, appointment_service):
+def build_conversation_graph(
+    llm_client, catalog_service, faq_service, social_media_service, support_service
+):
     workflow = (
         StateGraph(GraphState)
         .add_node("identifyIntent", create_identify_intent_node(llm_client))
-        .add_node("schedule", create_scheduler_node(appointment_service))
-        .add_node("cancel", create_canceller_node(appointment_service))
+        .add_node("human_support", create_human_support_node(support_service))
+        .add_node("faq", create_faq_node(faq_service))
+        .add_node("social_media", create_social_media_node(social_media_service))
+        .add_node(
+            "product_recommendation", create_product_recommendation_node(catalog_service)
+        )
         .add_node("message", create_message_generator_node(llm_client))
         .add_edge(START, "identifyIntent")
         .add_conditional_edges(
             "identifyIntent",
             route_by_intent,
-            {"schedule": "schedule", "cancel": "cancel", "message": "message"},
+            {
+                "human_support": "human_support",
+                "faq": "faq",
+                "social_media": "social_media",
+                "product_recommendation": "product_recommendation",
+                "message": "message",
+            },
         )
-        .add_edge("schedule", "message")
-        .add_edge("cancel", "message")
+        .add_edge("human_support", "message")
+        .add_edge("faq", "message")
+        .add_edge("social_media", "message")
+        .add_edge("product_recommendation", "message")
         .add_edge("message", END)
     )
     return workflow.compile()

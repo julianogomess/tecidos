@@ -1,7 +1,7 @@
 [project]
 name = "atendimento-tecidos"
 version = "0.1.0"
-description = "Medical appointment LangGraph app (Python port)"
+description = "Chat de atendimento da loja de tecidos Tecidos Aurora (LangGraph)"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi",

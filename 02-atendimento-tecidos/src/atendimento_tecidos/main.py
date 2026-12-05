@@ -7,7 +7,7 @@ from atendimento_tecidos.server import create_app
 # curl \
 #  -X POST \
 #  -H 'Content-type: application/json' \
-#  --data '{"question": "Quero agendar uma consulta com o Dr. Alicio da Silva amanhã às 10h, me chamo Maria"}' \
+#  --data '{"question": "Qual o prazo de entrega dos tecidos?"}' \
 #  localhost:3000/chat
 
 

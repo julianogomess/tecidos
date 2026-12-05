@@ -6,8 +6,7 @@ import pytest
 from dotenv import dotenv_values, load_dotenv
 from fastapi.testclient import TestClient
 
-from atendimento_tecidos.server import create_app  # noqa: E402
-from atendimento_tecidos.services.appointment_service import PROFESSIONALS  # noqa: E402
+from atendimento_tecidos.server import create_app
 
 pytestmark = [
     pytest.mark.e2e,
@@ -25,7 +24,6 @@ def client():
     saved = dict(os.environ)
     load_dotenv()
     try:
-        # um único app => um único AppointmentService compartilhado entre requisições.
         # O "with" mantém um único event loop durante o módulo; sem ele cada requisição
         # roda num loop novo e o cliente HTTP assíncrono do LLM quebra ("Event loop is closed").
         with TestClient(create_app()) as test_client:
@@ -35,38 +33,47 @@ def client():
         os.environ.update(saved)
 
 
-def make_a_request(client: TestClient, question: str):
-    return client.post("/chat", json={"question": question})
-
-
-@pytest.mark.skip(reason="skip no original (it.skip)")
-def test_schedule_appointment_success(client):
-    response = make_a_request(
-        client,
-        f"Olá, sou Maria Santos e quero agendar uma consulta com {PROFESSIONALS[0]['name']} "
-        "para amanhã às 16h para um check-up regular",
-    )
-    print("Schedule Success Response:", response.text)
-
+def ask(client: TestClient, question: str) -> dict:
+    response = client.post("/chat", json={"question": question})
+    print(f"\n[{question}] -> {response.status_code} {response.text}")
     assert response.status_code == 200
-    body = response.json()
-    assert body["intent"] == "schedule"
+    return response.json()
+
+
+def test_human_support(client):
+    body = ask(
+        client,
+        "Meu nome é Ana Paula e quero falar com um atendente sobre um pedido que chegou com defeito",
+    )
+    assert body["intent"] == "human_support"
+    assert body["actionSuccess"] is True
+    assert body["actionData"]["protocol"].startswith("AUR-")
+
+
+def test_faq(client):
+    body = ask(client, "Vocês cobram frete? Qual o valor mínimo para frete grátis?")
+    assert body["intent"] == "faq"
+    assert body["actionSuccess"] is True
+    assert body["actionData"]["id"] == "frete"
+
+
+def test_social_media(client):
+    body = ask(client, "Qual é o Instagram de vocês?")
+    assert body["intent"] == "social_media"
     assert body["actionSuccess"] is True
 
 
-def test_cancel_appointment_success(client):
-    make_a_request(
-        client,
-        f"Sou Joao da Silva e quero agendar uma consulta com {PROFESSIONALS[1]['name']} para hoje às 14h",
-    )
-
-    response = make_a_request(
-        client,
-        f"Cancele minha consulta com {PROFESSIONALS[1]['name']} que tenho hoje às 14h, me chamo Joao da Silva",
-    )
-    print("Cancel Success Response:", response.text)
-
-    assert response.status_code == 200
-    body = response.json()
-    assert body["intent"] == "cancel"
+def test_product_recommendation(client):
+    body = ask(client, "Quero um tecido de linho para fazer cortinas, até 60 reais o metro")
+    assert body["intent"] == "product_recommendation"
     assert body["actionSuccess"] is True
+    assert body["actionData"]
+    assert all(p["pricePerMeter"] <= 60 for p in body["actionData"])
+
+
+def test_greeting_returns_menu(client):
+    body = ask(client, "oi")
+    assert body["intent"] == "unknown"
+    last = body["messages"][-1]
+    assert last["type"] == "ai"
+    assert last["content"].strip()

@@ -1,28 +1,35 @@
 from atendimento_tecidos.config import load_config
-from atendimento_tecidos.graph.graph import build_appointment_graph
-from atendimento_tecidos.services.appointment_service import AppointmentService
+from atendimento_tecidos.graph.graph import build_conversation_graph
+from atendimento_tecidos.services.catalog_service import CatalogService
+from atendimento_tecidos.services.faq_service import FaqService
 from atendimento_tecidos.services.openrouter_service import OpenRouterService
+from atendimento_tecidos.services.social_media_service import SocialMediaService
+from atendimento_tecidos.services.support_service import SupportService
+
+
+def _new_services() -> tuple:
+    return CatalogService(), FaqService(), SocialMediaService(), SupportService()
 
 
 def build_graph():
     llm_client = OpenRouterService(load_config())
-    return build_appointment_graph(llm_client, AppointmentService())
+    return build_conversation_graph(llm_client, *_new_services())
 
 
-_shared_service: AppointmentService | None = None
+_shared_services: tuple | None = None
 
 
-def _get_shared_service() -> AppointmentService:
-    global _shared_service
-    if _shared_service is None:
-        _shared_service = AppointmentService()
-    return _shared_service
+def _get_shared_services() -> tuple:
+    global _shared_services
+    if _shared_services is None:
+        _shared_services = _new_services()
+    return _shared_services
 
 
 def graph():
     """Entry point for langgraph.json: a factory, so importing builds nothing.
 
-    The dev server calls this on every run; all runs share one AppointmentService
-    so bookings persist between runs (like the module-level list in the original).
+    The dev server calls this on every run; all runs share one set of services
+    so the support protocol counter keeps advancing between runs.
     """
-    return build_appointment_graph(OpenRouterService(load_config()), _get_shared_service())
+    return build_conversation_graph(OpenRouterService(load_config()), *_get_shared_services())

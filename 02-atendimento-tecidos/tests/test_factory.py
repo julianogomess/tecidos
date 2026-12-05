@@ -4,26 +4,29 @@ from atendimento_tecidos.graph import factory
 _CFG = Config(api_key="x", http_referer="", x_title="t", models=["m"])
 
 
-def test_graph_calls_share_one_appointment_service(monkeypatch):
+def _spy(monkeypatch):
     seen = []
     monkeypatch.setattr(factory, "load_config", lambda: _CFG)
-    monkeypatch.setattr(factory, "_shared_service", None)
+    monkeypatch.setattr(factory, "_shared_services", None)
     monkeypatch.setattr(
-        factory, "build_appointment_graph", lambda llm, service: seen.append(service) or object()
+        factory,
+        "build_conversation_graph",
+        lambda llm, *services: seen.append(services) or object(),
     )
+    return seen
+
+
+def test_graph_calls_share_the_same_services(monkeypatch):
+    seen = _spy(monkeypatch)
     factory.graph()
     factory.graph()
     assert len(seen) == 2
-    assert seen[0] is seen[1]
+    assert len(seen[0]) == 4
+    assert all(a is b for a, b in zip(seen[0], seen[1]))
 
 
-def test_build_graph_uses_its_own_service(monkeypatch):
-    seen = []
-    monkeypatch.setattr(factory, "load_config", lambda: _CFG)
-    monkeypatch.setattr(factory, "_shared_service", None)
-    monkeypatch.setattr(
-        factory, "build_appointment_graph", lambda llm, service: seen.append(service) or object()
-    )
+def test_build_graph_creates_fresh_services_each_call(monkeypatch):
+    seen = _spy(monkeypatch)
     factory.build_graph()
     factory.build_graph()
-    assert seen[0] is not seen[1]
+    assert all(a is not b for a, b in zip(seen[0], seen[1]))
