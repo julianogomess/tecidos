@@ -1,0 +1,22 @@
+import logging
+
+import uvicorn
+
+from atendimento_tecidos.server import create_app
+
+# curl \
+#  -X POST \
+#  -H 'Content-type: application/json' \
+#  --data '{"question": "Qual o prazo de entrega dos tecidos?"}' \
+#  localhost:3000/chat
+
+
+def main() -> None:
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+    app = create_app()
+    logging.getLogger(__name__).info("Server is running on http://0.0.0.0:3000")
+    uvicorn.run(app, host="0.0.0.0", port=3000)
+
+
+if __name__ == "__main__":
+    main()
