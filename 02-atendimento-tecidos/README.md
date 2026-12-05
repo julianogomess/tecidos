@@ -91,6 +91,24 @@ uv run pytest -m "not e2e"    # só unitários, com LLM falso
 uv run pytest -m e2e -s       # e2e com o OpenRouter de verdade (um por atendimento + saudação)
 ```
 
+## Página de demonstração
+
+Com o servidor rodando, abra `http://localhost:3000/`. A página tem duas seções:
+
+- **Demo ao vivo**: chat com perguntas sugeridas e, ao lado de cada resposta, o painel "Por dentro" (intenção, caminho no grafo, dados extraídos, resultado da ação com produtos/protocolo/FAQ/redes e tempo de resposta).
+- **Testes**: resumo do último relatório do pytest, testes por área, cenários com o modelo real e o botão "Rodar cenários ao vivo" (roda os cenários de `/api/scenarios` contra `/chat` e confere as verificações no navegador).
+
+Para gerar (ou atualizar) o relatório mostrado na seção Testes:
+
+```bash
+uv run python -m atendimento_tecidos.report              # inclui os e2e se houver OPENROUTER_API_KEY
+uv run python -m atendimento_tecidos.report -m "not e2e" # só unitários
+```
+
+O relatório fica em `reports/test-report.json` (fora do git).
+
+Sem cota no OpenRouter, abra `http://localhost:3000/?mock=1`: o chat e os cenários ao vivo usam respostas simuladas, montadas com os dados da loja, e a página mostra o aviso "Modo demonstração (respostas simuladas)".
+
 ## LangGraph Studio / dev server
 
 ```bash

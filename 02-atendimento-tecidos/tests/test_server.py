@@ -109,3 +109,14 @@ def test_graph_exception_returns_500():
     assert GENERIC_ERROR_MESSAGE == (
         "Desculpe, ocorreu um erro ao processar sua mensagem. Tente novamente em instantes."
     )
+
+
+def test_index_serves_demo_page():
+    """A página de demonstração é servida em / com a marca e as duas seções."""
+    res = TestClient(create_app(graph=object())).get("/")
+    assert res.status_code == 200
+    assert res.headers["content-type"].startswith("text/html")
+    html = res.text
+    assert "Tecidos Aurora" in html
+    assert "Demo ao vivo" in html
+    assert "Testes" in html
