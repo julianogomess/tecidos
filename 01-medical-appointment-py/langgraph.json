@@ -1,0 +1,7 @@
+{
+  "dependencies": ["."],
+  "graphs": {
+    "medical_appointments": "./src/medical_appointment/graph/factory.py:graph"
+  },
+  "env": ".env"
+}
