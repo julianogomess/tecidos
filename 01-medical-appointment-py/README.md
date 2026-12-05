@@ -33,7 +33,7 @@ langgraph.json         # usado pelo `langgraph dev`
 - Chave do OpenRouter.
 - Nesta máquina, se um certificado corporativo/antivírus quebrar o TLS, rode o uv com `UV_SYSTEM_CERTS=1`
   (bash: `UV_SYSTEM_CERTS=1 uv sync`; PowerShell: `$env:UV_SYSTEM_CERTS=1`).
-- No Windows, defina `PYTHONUTF8=1` se os emojis dos logs aparecerem como `🔍` ou ocorrer `UnicodeEncodeError` (cp1252).
+- No Windows, defina `PYTHONUTF8=1` se os emojis dos logs aparecerem como `\U0001f50d` ou ocorrer `UnicodeEncodeError` (cp1252).
 
 ## Configuração
 
