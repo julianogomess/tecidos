@@ -4,75 +4,124 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from atendimento_tecidos.company import COMPANY_NAME
+from atendimento_tecidos.services.catalog_service import PRODUCTS
+from atendimento_tecidos.services.faq_service import FAQ
+from atendimento_tecidos.services.social_media_service import SOCIAL_MEDIA
 from atendimento_tecidos.utils.dates import to_js_iso
 
 
 class IntentSchema(BaseModel):
-    intent: Literal["schedule", "cancel", "unknown"] = Field(description="The user intent")
-    professionalId: int | None = Field(default=None, description="ID of the medical professional")
-    professionalName: str | None = Field(default=None, description="Name of the medical professional")
-    datetime: str | None = Field(default=None, description="Appointment date and time in ISO format")
-    patientName: str | None = Field(default=None, description="Patient name extracted from question")
-    reason: str | None = Field(
-        default=None, description="Reason for appointment (for scheduling)"
+    intent: Literal["human_support", "faq", "social_media", "product_recommendation", "unknown"] = Field(
+        description="Intenção do cliente"
+    )
+    customerName: str | None = Field(default=None, description="Nome do cliente, se informado")
+    subject: str | None = Field(
+        default=None, description="Assunto resumido do atendimento humano (ex.: problema com pedido)"
+    )
+    faqTopic: str | None = Field(
+        default=None, description="ID do tópico de perguntas frequentes que responde à dúvida"
+    )
+    socialNetwork: str | None = Field(
+        default=None, description="Rede social mencionada, em minúsculas (ex.: instagram)"
+    )
+    fabricType: str | None = Field(default=None, description="Tipo de tecido desejado (ex.: linho)")
+    color: str | None = Field(default=None, description="Cor desejada do tecido")
+    usage: str | None = Field(default=None, description="Uso pretendido do tecido (ex.: cortinas)")
+    maxPrice: float | None = Field(
+        default=None, description="Preço máximo por metro, em reais, como número"
+    )
+    marketplace: str | None = Field(
+        default=None, description="Marketplace desejado: mercado_livre ou shopee"
     )
 
 
-def get_system_prompt(professionals: list[dict]) -> str:
+def _catalog_summary() -> dict:
+    return {
+        "fabricTypes": sorted({p["fabricType"] for p in PRODUCTS}),
+        "colors": sorted({p["color"] for p in PRODUCTS}),
+        "usages": sorted({u for p in PRODUCTS for u in p["usages"]}),
+        "marketplaces": sorted({p["marketplace"] for p in PRODUCTS}),
+    }
+
+
+def get_system_prompt() -> str:
+    networks = [s["network"] for s in SOCIAL_MEDIA]
     return json.dumps(
         {
-            "role": "Intent Classifier for Medical Appointments",
-            "task": "Identify user intent and extract all appointment-related details",
-            "professionals": [
-                {"id": p["id"], "name": p["name"], "specialty": p["specialty"]}
-                for p in professionals
-            ],
+            "role": f"Classificador de intenções do atendimento da {COMPANY_NAME}",
+            "task": "Identificar a intenção do cliente e extrair os detalhes relevantes da mensagem",
+            "company": COMPANY_NAME,
             "current_date": to_js_iso(dt.datetime.now(dt.timezone.utc)),
+            "catalog": _catalog_summary(),
+            "faq_topics": [{"id": f["id"], "question": f["question"]} for f in FAQ],
+            "social_networks": networks,
             "rules": {
-                "schedule": {
-                    "description": "User wants to book/schedule a new appointment",
-                    "keywords": ["schedule", "book", "appointment", "I want to", "make an appointment"],
-                    "required_fields": ["professionalId", "datetime", "patientName"],
-                    "optional_fields": ["reason"],
+                "human_support": {
+                    "description": "Cliente quer falar com um atendente humano ou registrar um problema/reclamação",
+                    "keywords": ["atendente", "falar com humano", "pessoa", "reclamação", "problema com pedido", "suporte"],
+                    "required_fields": ["customerName", "subject"],
                 },
-                "cancel": {
-                    "description": "User wants to cancel an existing appointment",
-                    "keywords": ["cancel", "remove", "delete", "cancel my appointment"],
-                    "required_fields": ["professionalId", "datetime", "patientName"],
+                "faq": {
+                    "description": "Dúvida geral sobre frete, pagamento, prazo, trocas, venda por metro ou lavagem",
+                    "keywords": ["frete", "pagamento", "prazo", "entrega", "troca", "devolução", "lavar", "metro"],
+                    "required_fields": ["faqTopic"],
+                },
+                "social_media": {
+                    "description": "Cliente quer saber ou receber as redes sociais/contatos da loja",
+                    "keywords": ["instagram", "tiktok", "youtube", "pinterest", "whatsapp", "redes sociais", "perfil"],
+                    "required_fields": [],
+                    "optional_fields": ["socialNetwork"],
+                },
+                "product_recommendation": {
+                    "description": "Cliente quer sugestão ou busca de tecidos do catálogo",
+                    "keywords": ["tecido", "recomenda", "indica", "quero comprar", "procuro", "metro", "preço"],
+                    "required_fields": [],
+                    "optional_fields": ["fabricType", "color", "usage", "maxPrice", "marketplace"],
                 },
                 "unknown": {
-                    "description": "Anything not related to scheduling or cancelling appointments",
-                    "examples": ["weather questions", "general info", "unrelated queries"],
+                    "description": "Saudações, conversa fiada ou qualquer assunto fora do atendimento da loja",
+                    "examples": ["oi", "bom dia", "perguntas sobre clima", "assuntos não relacionados"],
                 },
             },
             "extraction_instructions": {
-                "professionalId": "Match the professional name mentioned in the question to the ID from the professionals list. Use fuzzy matching.",
-                "professionalName": "Extract the professional name as mentioned by the user",
-                "datetime": "Parse relative dates (today, tomorrow) and times. Convert to ISO format. Use current_date as reference.",
-                "patientName": "Extract the patient name from the question or context",
-                "reason": "Extract the reason/purpose for the appointment (only for scheduling)",
+                "customerName": "Nome do cliente, se ele se identificar",
+                "subject": "Resumo curto do motivo do contato com atendente humano",
+                "faqTopic": "Escolha exatamente um dos ids de faq_topics que melhor responde à dúvida",
+                "socialNetwork": "Nome da rede em minúsculas, exatamente como em social_networks; deixe null se pedir todas",
+                "fabricType": "Mapeie sinônimos para os valores de catalog.fabricTypes (ex.: 'algodão' -> o tipo que contém 'algodão')",
+                "color": "Mapeie para os valores de catalog.colors",
+                "usage": "Mapeie para os valores de catalog.usages",
+                "maxPrice": "Preço máximo por metro em reais, como número (ex.: 'até 30 reais' -> 30)",
+                "marketplace": "Use 'mercado_livre' ou 'shopee' (ex.: 'Mercado Livre' -> 'mercado_livre')",
+                "geral": "Deixe null qualquer campo não mencionado; nunca use strings vazias",
             },
             "examples": [
                 {
-                    "input": "I want to schedule with Dr. Alicio da Silva for tomorrow at 4pm for a check-up",
+                    "input": "Quero falar com um atendente, meu nome é Carla e meu pedido não chegou",
+                    "output": {"intent": "human_support", "customerName": "Carla", "subject": "pedido não chegou"},
+                },
+                {
+                    "input": "Como funciona o frete?",
+                    "output": {"intent": "faq", "faqTopic": "frete"},
+                },
+                {
+                    "input": "Qual o Instagram de vocês?",
+                    "output": {"intent": "social_media", "socialNetwork": "instagram"},
+                },
+                {
+                    "input": "Quero um linho para cortinas até 60 reais na Shopee",
                     "output": {
-                        "intent": "schedule",
-                        "professionalId": 1,
-                        "professionalName": "Dr. Alicio da Silva",
-                        "datetime": "2026-02-12T16:00:00.000Z",
-                        "reason": "check-up",
+                        "intent": "product_recommendation", "fabricType": "linho",
+                        "usage": "cortinas", "maxPrice": 60, "marketplace": "shopee",
                     },
                 },
                 {
-                    "input": "Cancel my appointment with Dr. Ana Pereira today at 11am",
-                    "output": {
-                        "intent": "cancel",
-                        "professionalId": 2,
-                        "professionalName": "Dr. Ana Pereira",
-                        "datetime": "2026-02-11T11:00:00.000Z",
-                    },
+                    "input": "Procuro tecido azul para fazer vestidos",
+                    "output": {"intent": "product_recommendation", "color": "Azul", "usage": "vestidos"},
                 },
-                {"input": "What is the weather today?", "output": {"intent": "unknown"}},
+                {"input": "oi", "output": {"intent": "unknown"}},
+                {"input": "Qual a previsão do tempo para amanhã?", "output": {"intent": "unknown"}},
             ],
         },
         ensure_ascii=False,
@@ -84,11 +133,10 @@ def get_user_prompt_template(question: str) -> str:
         {
             "question": question,
             "instructions": [
-                "Carefully analyze the question to determine the user intent",
-                "Extract all relevant appointment details",
-                "Convert dates and times to ISO format",
-                "Match professional names to their IDs",
-                "Return only the fields that are present in the question",
+                "Analise a mensagem para determinar a intenção do cliente",
+                "Extraia apenas os detalhes presentes na mensagem",
+                "Use somente valores existentes no catálogo, nos tópicos de FAQ e nas redes sociais",
+                "Deixe null os campos não mencionados",
             ],
         },
         ensure_ascii=False,

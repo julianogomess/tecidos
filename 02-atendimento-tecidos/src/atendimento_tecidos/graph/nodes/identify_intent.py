@@ -6,7 +6,6 @@ from atendimento_tecidos.prompts.v1.identify_intent import (
     get_system_prompt,
     get_user_prompt_template,
 )
-from atendimento_tecidos.services.appointment_service import PROFESSIONALS
 
 logger = logging.getLogger(__name__)
 
@@ -17,7 +16,7 @@ def create_identify_intent_node(llm):
         try:
             question = state["messages"][-1].text
             result = await llm.generate_structured(
-                get_system_prompt(PROFESSIONALS),
+                get_system_prompt(),
                 get_user_prompt_template(question),
                 IntentSchema,
             )

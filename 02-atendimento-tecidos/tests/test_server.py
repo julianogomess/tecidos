@@ -36,25 +36,6 @@ def test_short_question_returns_422():
     assert llm.calls == []
 
 
-def test_chat_schedule_flow_returns_success():
-    intent = IntentSchema(
-        intent="schedule", professionalId=3, professionalName="Dra. Carol Gomes",
-        datetime=_future_iso(), patientName="Maria", reason="consulta",
-    )
-    llm = FakeLLM({
-        IntentSchema: StructuredResult(success=True, data=intent),
-        MessageSchema: StructuredResult(success=True, data=MessageSchema(message="Consulta agendada com sucesso!")),
-    })
-    res = _client(llm).post("/chat", json={"question": "Quero agendar com a Dra. Carol"})
-    assert res.status_code == 200
-    body = res.json()
-    assert body["intent"] == "schedule"
-    assert body["actionSuccess"] is True
-    assert body["appointmentData"]
-    assert body["messages"][0]["type"] == "human"
-    assert body["messages"][-1] == {"type": "ai", "content": "Consulta agendada com sucesso!"}
-
-
 def test_chat_llm_down_returns_200_with_fallback():
     llm = FakeLLM({
         IntentSchema: StructuredResult(success=False, error="down"),

@@ -17,5 +17,5 @@ def test_current_date_in_prompt_uses_js_format():
     import json
     import re
 
-    current = json.loads(get_system_prompt([]))["current_date"]
+    current = json.loads(get_system_prompt())["current_date"]
     assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z", current)
