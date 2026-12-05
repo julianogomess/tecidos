@@ -14,7 +14,7 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest", "pytest-asyncio", "httpx"]
+dev = ["pytest", "pytest-asyncio", "httpx", "langgraph-cli[inmem]"]
 
 [build-system]
 requires = ["hatchling"]
@@ -26,3 +26,4 @@ packages = ["src/medical_appointment"]
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+markers = ["e2e: chama o OpenRouter de verdade"]
