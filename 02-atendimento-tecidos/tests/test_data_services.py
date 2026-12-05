@@ -19,7 +19,7 @@ def test_search_by_fabric_ignores_accents():
     assert len(PRODUCTS) == 12
     result = CatalogService().search(fabric_type="ALGODAO", limit=12)
     assert result
-    assert all("algod" in r["fabricType"].lower() for r in result)
+    assert all("algod" in (r["fabricType"] + r["name"]).lower() for r in result)
     assert CatalogService().search(fabric_type="algodão cru")
 
 
@@ -100,3 +100,21 @@ def test_open_ticket_sequential_protocol_and_round_robin():
     assert tickets[0]["whatsapp"].startswith("https://wa.me/")
     assert tickets[0]["createdAt"].endswith("Z")
     assert SupportService().open_ticket("B", "C")["protocol"] == "AUR-000001"
+
+
+def test_search_fabric_type_matches_product_name():
+    names = [r["name"] for r in CatalogService().search(fabric_type="algodão", limit=12)]
+    assert "Malha Algodão Mescla" in names
+    assert "Algodão Cru Natural" in names
+
+
+def test_search_marketplace_underscore_equals_space():
+    spaced = CatalogService().search(marketplace="mercado livre", limit=12)
+    assert spaced and all(r["marketplace"] == "mercado_livre" for r in spaced)
+
+
+def test_whatsapp_single_source():
+    from atendimento_tecidos.services.support_service import SUPPORT_WHATSAPP
+
+    wa = next(s for s in SOCIAL_MEDIA if s["network"] == "whatsapp")
+    assert wa["url"] == SUPPORT_WHATSAPP

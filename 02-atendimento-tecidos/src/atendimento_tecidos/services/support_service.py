@@ -4,7 +4,7 @@ from atendimento_tecidos.utils.dates import to_js_iso
 
 ATTENDANTS: list[str] = ["Mariana Souza", "Carlos Lima", "Fernanda Alves"]
 BUSINESS_HOURS = "segunda a sexta, das 8h às 18h; sábado, das 8h às 12h"
-SUPPORT_WHATSAPP = "https://wa.me/5511999999999"
+SUPPORT_WHATSAPP = "https://wa.me/5511999999999"  # fonte única; SOCIAL_MEDIA reutiliza
 
 
 class SupportService:

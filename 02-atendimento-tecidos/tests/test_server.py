@@ -5,6 +5,7 @@ from atendimento_tecidos.graph.graph import build_conversation_graph, route_by_i
 from atendimento_tecidos.prompts.v1.identify_intent import IntentSchema
 from atendimento_tecidos.prompts.v1.message_generator import MessageSchema
 from atendimento_tecidos.server import create_app
+from atendimento_tecidos.texts import GENERIC_ERROR_MESSAGE
 from atendimento_tecidos.services.catalog_service import CatalogService
 from atendimento_tecidos.services.faq_service import FaqService
 from atendimento_tecidos.services.openrouter_service import StructuredResult
@@ -68,19 +69,27 @@ def test_chat_product_flow():
     assert body["intent"] == "product_recommendation"
     assert body["actionSuccess"] is True
     assert isinstance(body["actionData"], list) and body["actionData"]
+    # os produtos chegam ao prompt da mensagem
+    message_prompt = llm.calls[1][1]
+    assert "Tricoline Floral Azul" in message_prompt
+    assert "https://www.mercadolivre.com.br/exemplo/tricoline-floral-azul" in message_prompt
 
 
 def test_chat_llm_down_returns_200_with_fallback():
     llm = FakeLLM({
-        IntentSchema: StructuredResult(success=False, error="down"),
+        IntentSchema: StructuredResult(
+            success=False, error="provider 401 for user_id=abc123 at https://openrouter.ai/x"
+        ),
         MessageSchema: StructuredResult(success=False, error="down"),
     })
     res = _client(llm).post("/chat", json={"question": "Quero tricoline"})
     assert res.status_code == 200
     body = res.json()
     assert body["intent"] == "unknown"
-    assert body["error"]
+    assert body["error"] == "Serviço de IA indisponível no momento"
     assert body["messages"][-1]["content"] == "Desculpe, errei!"
+    raw = res.text
+    assert "user_id" not in raw and "abc123" not in raw and "openrouter" not in raw
 
 
 def test_graph_exception_returns_500():
@@ -90,4 +99,7 @@ def test_graph_exception_returns_500():
 
     res = TestClient(create_app(Boom())).post("/chat", json={"question": "Quero tricoline"})
     assert res.status_code == 500
-    assert res.json() == {"error": "An error occurred while processing your request."}
+    assert res.json() == {"error": GENERIC_ERROR_MESSAGE}
+    assert GENERIC_ERROR_MESSAGE == (
+        "Desculpe, ocorreu um erro ao processar sua mensagem. Tente novamente em instantes."
+    )

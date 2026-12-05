@@ -1,3 +1,4 @@
+from atendimento_tecidos.services.support_service import SUPPORT_WHATSAPP
 from atendimento_tecidos.utils.text import normalize
 
 SOCIAL_MEDIA: list[dict] = [
@@ -14,7 +15,7 @@ SOCIAL_MEDIA: list[dict] = [
      "url": "https://br.pinterest.com/tecidosaurora",
      "description": "Murais de inspiração para moda, decoração e artesanato."},
     {"network": "whatsapp", "handle": "(11) 99999-9999",
-     "url": "https://wa.me/5511999999999",
+     "url": SUPPORT_WHATSAPP,
      "description": "Atendimento direto com nossa equipe para tirar dúvidas e acompanhar pedidos."},
 ]
 

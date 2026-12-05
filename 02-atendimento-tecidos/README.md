@@ -27,6 +27,15 @@ identifyIntent  (LLM extrai intenção e dados)
 
 Mensagens sem intenção clara (ex.: "oi") recebem o menu com os 4 atendimentos.
 
+Perguntas com "metro" são desambiguadas no prompt: "Vocês vendem por metro? Qual a quantidade mínima?" vai para `faq` (`venda_por_metro`); "Quanto custa o metro do linho?" vai para `product_recommendation`. A busca por tipo de tecido também compara com o nome do produto (ex.: "algodão" encontra "Malha Algodão Mescla").
+
+## Erros e textos de contingência
+
+- Falha do provedor de IA ao identificar a intenção: o erro bruto vai só para o log; a resposta traz `error: "Serviço de IA indisponível no momento"` e o cenário `system_error` (pedido de desculpas, tentar de novo em instantes e o menu).
+- Falha ao gerar a mensagem: `"Desculpe, errei!"`.
+- Exceção no grafo ou na geração da mensagem (HTTP 500 / mensagem de contingência): `"Desculpe, ocorreu um erro ao processar sua mensagem. Tente novamente em instantes."` (constante `GENERIC_ERROR_MESSAGE` em `texts.py`).
+- Como cada `POST /chat` é independente, as mensagens de erro pedem ao cliente que envie tudo numa única mensagem completa, com um exemplo.
+
 ## Onde ficam os dados
 
 Para mudar o conteúdo, edite as constantes em `src/atendimento_tecidos/services/`:

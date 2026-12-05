@@ -77,3 +77,5 @@ def test_greeting_returns_menu(client):
     last = body["messages"][-1]
     assert last["type"] == "ai"
     assert last["content"].strip()
+    content = last["content"].casefold()
+    assert any(t in content for t in ("atendente", "tecido", "redes", "dúvida", "duvida"))

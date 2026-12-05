@@ -1,6 +1,7 @@
 import logging
 
 from atendimento_tecidos.graph.state import GraphState
+from atendimento_tecidos.texts import AI_UNAVAILABLE_MESSAGE
 from atendimento_tecidos.prompts.v1.identify_intent import (
     IntentSchema,
     get_system_prompt,
@@ -21,13 +22,13 @@ def create_identify_intent_node(llm):
                 IntentSchema,
             )
             if not result.success:
-                logger.info("⚠️  Intent identification failed: %s", result.error)
-                return {"intent": "unknown", "error": result.error}
+                logger.warning("⚠️  Intent identification failed: %s", result.error)
+                return {"intent": "unknown", "error": AI_UNAVAILABLE_MESSAGE}
             intent_data = result.data.model_dump(exclude_none=True)
             logger.info("✅ Intent identified: %s", intent_data.get("intent"))
             return intent_data
         except Exception as exc:  # noqa: BLE001
-            logger.error("❌ Error in identifyIntent node: %s", exc)
-            return {"intent": "unknown", "error": str(exc) or "Intent identification failed"}
+            logger.exception("❌ Error in identifyIntent node: %s", exc)
+            return {"intent": "unknown", "error": AI_UNAVAILABLE_MESSAGE}
 
     return identify_intent

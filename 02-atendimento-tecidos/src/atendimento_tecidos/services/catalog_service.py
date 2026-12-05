@@ -40,8 +40,12 @@ PRODUCTS: list[dict] = [
 ]
 
 
+def _norm(text: str) -> str:
+    return normalize(text).replace("_", " ")
+
+
 def _contains(field: str, wanted: str) -> bool:
-    return normalize(wanted) in normalize(field)
+    return _norm(wanted).strip() in _norm(field)
 
 
 class CatalogService:
@@ -56,7 +60,10 @@ class CatalogService:
     ) -> list[dict]:
         found = []
         for product in PRODUCTS:
-            if fabric_type and not _contains(product["fabricType"], fabric_type):
+            if fabric_type and not (
+                _contains(product["fabricType"], fabric_type)
+                or _contains(product["name"], fabric_type)
+            ):
                 continue
             if color and not _contains(product["color"], color):
                 continue

@@ -6,6 +6,8 @@ from fastapi.responses import JSONResponse
 from langchain_core.messages import HumanMessage
 from pydantic import BaseModel, StringConstraints
 
+from atendimento_tecidos.texts import GENERIC_ERROR_MESSAGE
+
 logger = logging.getLogger(__name__)
 
 
@@ -34,7 +36,7 @@ def create_app(graph=None) -> FastAPI:
             logger.exception("❌ Error processing request")
             return JSONResponse(
                 status_code=500,
-                content={"error": "An error occurred while processing your request."},
+                content={"error": GENERIC_ERROR_MESSAGE},
             )
 
     return app

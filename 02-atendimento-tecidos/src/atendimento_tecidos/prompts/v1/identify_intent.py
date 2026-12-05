@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 
 from atendimento_tecidos.company import COMPANY_NAME
 from atendimento_tecidos.services.catalog_service import PRODUCTS
-from atendimento_tecidos.services.faq_service import FAQ
+from atendimento_tecidos.services.faq_service import FAQ, FAQ_TOPICS
 from atendimento_tecidos.services.social_media_service import SOCIAL_MEDIA
 from atendimento_tecidos.utils.dates import to_js_iso
 
@@ -19,7 +19,7 @@ class IntentSchema(BaseModel):
     subject: str | None = Field(
         default=None, description="Assunto resumido do atendimento humano (ex.: problema com pedido)"
     )
-    faqTopic: str | None = Field(
+    faqTopic: Literal[tuple(FAQ_TOPICS)] | None = Field(
         default=None, description="ID do tópico de perguntas frequentes que responde à dúvida"
     )
     socialNetwork: str | None = Field(
@@ -31,7 +31,7 @@ class IntentSchema(BaseModel):
     maxPrice: float | None = Field(
         default=None, description="Preço máximo por metro, em reais, como número"
     )
-    marketplace: str | None = Field(
+    marketplace: Literal["mercado_livre", "shopee"] | None = Field(
         default=None, description="Marketplace desejado: mercado_livre ou shopee"
     )
 
@@ -64,8 +64,9 @@ def get_system_prompt() -> str:
                 },
                 "faq": {
                     "description": "Dúvida geral sobre frete, pagamento, prazo, trocas, venda por metro ou lavagem",
-                    "keywords": ["frete", "pagamento", "prazo", "entrega", "troca", "devolução", "lavar", "metro"],
+                    "keywords": ["frete", "pagamento", "prazo", "entrega", "troca", "devolução", "lavar", "venda por metro", "quantidade mínima"],
                     "required_fields": ["faqTopic"],
+                    "disambiguation": "Perguntas sobre COMO funciona a venda por metro ou a quantidade mínima -> faq (venda_por_metro). Preço ou disponibilidade de um tecido específico -> product_recommendation, mesmo que mencione 'metro'.",
                 },
                 "social_media": {
                     "description": "Cliente quer saber ou receber as redes sociais/contatos da loja",
@@ -75,7 +76,7 @@ def get_system_prompt() -> str:
                 },
                 "product_recommendation": {
                     "description": "Cliente quer sugestão ou busca de tecidos do catálogo",
-                    "keywords": ["tecido", "recomenda", "indica", "quero comprar", "procuro", "metro", "preço"],
+                    "keywords": ["tecido", "recomenda", "indica", "quero comprar", "procuro", "preço de um tecido"],
                     "required_fields": [],
                     "optional_fields": ["fabricType", "color", "usage", "maxPrice", "marketplace"],
                 },
@@ -89,7 +90,7 @@ def get_system_prompt() -> str:
                 "subject": "Resumo curto do motivo do contato com atendente humano",
                 "faqTopic": "Escolha exatamente um dos ids de faq_topics que melhor responde à dúvida",
                 "socialNetwork": "Nome da rede em minúsculas, exatamente como em social_networks; deixe null se pedir todas",
-                "fabricType": "Mapeie sinônimos para os valores de catalog.fabricTypes (ex.: 'algodão' -> o tipo que contém 'algodão')",
+                "fabricType": "Use o termo do cliente em minúsculas (ex.: 'linho', 'algodão'); a busca compara com o tipo e com o nome do produto, então 'algodão' encontra qualquer tecido de algodão",
                 "color": "Mapeie para os valores de catalog.colors",
                 "usage": "Mapeie para os valores de catalog.usages",
                 "maxPrice": "Preço máximo por metro em reais, como número (ex.: 'até 30 reais' -> 30)",
@@ -119,6 +120,14 @@ def get_system_prompt() -> str:
                 {
                     "input": "Procuro tecido azul para fazer vestidos",
                     "output": {"intent": "product_recommendation", "color": "Azul", "usage": "vestidos"},
+                },
+                {
+                    "input": "Vocês vendem por metro? Qual a quantidade mínima?",
+                    "output": {"intent": "faq", "faqTopic": "venda_por_metro"},
+                },
+                {
+                    "input": "Quanto custa o metro do linho?",
+                    "output": {"intent": "product_recommendation", "fabricType": "linho"},
                 },
                 {"input": "oi", "output": {"intent": "unknown"}},
                 {"input": "Qual a previsão do tempo para amanhã?", "output": {"intent": "unknown"}},
