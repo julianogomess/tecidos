@@ -29,11 +29,13 @@ def load_config() -> Config:
         http_referer="",
         x_title="Tecidos Aurora - Atendimento",
         models=[
-            # https://openrouter.ai/models?fmt=cards&max_price=0&supported_parameters=structured_outputs
-            # o OpenRouter usa os seguintes como fallback se o primeiro falhar
-            "baidu/ernie-5.5-flash-preview:free",
-            "nvidia/nemotron-3.5-super-vl:free",
-            "particle-ai/particle-1:free",
+            # Modelos pagos e baratos com structured_outputs, escolhidos em benchmark
+            # (5 cenários da demo + 4 casos extras, 3 rodadas, 27/27 acertos cada).
+            # Custo aproximado: menos de US$ 0,001 por mensagem do chat.
+            # O OpenRouter usa os seguintes como fallback se o primeiro falhar.
+            "openai/gpt-oss-20b",
+            "meta-llama/llama-3.1-8b-instruct",
+            "upstage/solar-mini-4-5",
         ],
         provider={"sort": {"by": "throughput", "partition": "none"}},
         temperature=0.7,
