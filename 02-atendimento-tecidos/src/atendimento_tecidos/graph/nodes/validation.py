@@ -13,3 +13,7 @@ def _is_missing(value) -> bool:
 
 def missing_field_errors(state: GraphState) -> list[str]:
     return [msg for key, msg in REQUIRED_FIELDS if _is_missing(state.get(key))]
+
+
+def missing_required_fields(state: GraphState, required: list[tuple[str, str]]) -> list[str]:
+    return [msg for key, msg in required if _is_missing(state.get(key))]

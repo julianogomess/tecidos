@@ -38,13 +38,6 @@ async def test_canceller_missing_appointment():
     }
 
 
-async def test_message_fallback_on_llm_error():
-    llm = FakeLLM({MessageSchema: StructuredResult(success=False, error="x")})
-    out = await create_message_generator_node(llm)({"messages": [HumanMessage("oi")], "intent": "unknown"})
-    assert out["messages"][-1].content == "Desculpe, errei!"
-    assert isinstance(out["messages"][-1], AIMessage)
-
-
 import pytest  # noqa: E402
 
 

@@ -11,22 +11,29 @@ from atendimento_tecidos.prompts.v1.message_generator import (
 
 logger = logging.getLogger(__name__)
 
+ACTION_INTENTS = ("human_support", "faq", "social_media", "product_recommendation")
+
+
+def _scenario(state: GraphState) -> str:
+    intent = state.get("intent")
+    if intent not in ACTION_INTENTS:
+        return "unknown"
+    return f"{intent}_{'success' if state.get('actionSuccess') else 'error'}"
+
 
 def create_message_generator_node(llm):
     async def message_generator(state: GraphState) -> dict:
         logger.info("💬 Generating response message...")
         try:
-            outcome = "success" if state.get("actionSuccess") else "error"
-            scenario = f"{state.get('intent') or 'unknown'}_{outcome}"
             details = {
-                "professionalName": state.get("professionalName"),
-                "datetime": state.get("datetime"),
-                "patientName": state.get("patientName"),
+                "customerName": state.get("customerName"),
+                "actionData": state.get("actionData"),
+                "actionError": state.get("actionError"),
                 "error": state.get("error"),
             }
             result = await llm.generate_structured(
                 get_system_prompt(),
-                get_user_prompt_template({"scenario": scenario, "details": details}),
+                get_user_prompt_template({"scenario": _scenario(state), "details": details}),
                 MessageSchema,
             )
             if not result.success:
