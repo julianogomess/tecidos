@@ -4,6 +4,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from medical_appointment.utils.dates import to_js_iso
+
 
 class IntentSchema(BaseModel):
     intent: Literal["schedule", "cancel", "unknown"] = Field(description="The user intent")
@@ -25,7 +27,7 @@ def get_system_prompt(professionals: list[dict]) -> str:
                 {"id": p["id"], "name": p["name"], "specialty": p["specialty"]}
                 for p in professionals
             ],
-            "current_date": dt.datetime.now(dt.timezone.utc).isoformat(),
+            "current_date": to_js_iso(dt.datetime.now(dt.timezone.utc)),
             "rules": {
                 "schedule": {
                     "description": "User wants to book/schedule a new appointment",

@@ -1,33 +1,12 @@
 import datetime as dt
 
+from medical_appointment.utils.dates import parse_datetime, to_js_iso, to_utc
+
 PROFESSIONALS: list[dict] = [
     {"id": 1, "name": "Dr. Alicio da Silva", "specialty": "Cardiologia"},
     {"id": 2, "name": "Dra. Ana Pereira", "specialty": "Dermatologia"},
     {"id": 3, "name": "Dra. Carol Gomes", "specialty": "Neurologia"},
 ]
-
-
-def parse_datetime(value: str) -> dt.datetime:
-    """Parse an ISO string (Z/offset/naive) into an aware UTC datetime. Naive means UTC."""
-    text = value.strip()
-    if text.endswith(("Z", "z")):
-        text = text[:-1] + "+00:00"
-    parsed = dt.datetime.fromisoformat(text)
-    if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=dt.timezone.utc)
-    return parsed.astimezone(dt.timezone.utc)
-
-
-def _to_utc(value: dt.datetime) -> dt.datetime:
-    if value.tzinfo is None:
-        value = value.replace(tzinfo=dt.timezone.utc)
-    return value.astimezone(dt.timezone.utc)
-
-
-def _iso(value: dt.datetime) -> str:
-    """Serialize like JS toISOString: 2026-12-05T11:00:00.000Z"""
-    utc = _to_utc(value)
-    return utc.strftime("%Y-%m-%dT%H:%M:%S.") + f"{utc.microsecond // 1000:03d}Z"
 
 
 class AppointmentService:
@@ -39,13 +18,13 @@ class AppointmentService:
         )
         self._appointments: list[dict] = [
             {
-                "date": _iso(today_11),
+                "date": to_js_iso(today_11),
                 "patientName": "Joao da Silva",
                 "reason": "check-up regular",
                 "professionalId": PROFESSIONALS[0]["id"],
             },
             {
-                "date": _iso(tomorrow_14),
+                "date": to_js_iso(tomorrow_14),
                 "patientName": "Luana Costa",
                 "reason": "Erupção cutânea",
                 "professionalId": PROFESSIONALS[1]["id"],
@@ -55,7 +34,7 @@ class AppointmentService:
     def get_appointment(
         self, professional_id: int, date: dt.datetime, patient_name: str | None = None
     ) -> dict | None:
-        target = _to_utc(date)
+        target = to_utc(date)
         for appt in self._appointments:
             if (
                 appt["professionalId"] == professional_id
@@ -74,7 +53,7 @@ class AppointmentService:
         if not self.check_availability(professional_id, date):
             raise ValueError("Horário indisponível para este profissional")
         appt = {
-            "date": _iso(date),
+            "date": to_js_iso(date),
             "patientName": patient_name,
             "reason": reason,
             "professionalId": professional_id,

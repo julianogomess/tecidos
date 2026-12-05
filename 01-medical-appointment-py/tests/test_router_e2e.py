@@ -3,10 +3,8 @@
 import os
 
 import pytest
-from dotenv import load_dotenv
+from dotenv import dotenv_values, load_dotenv
 from fastapi.testclient import TestClient
-
-load_dotenv()
 
 from medical_appointment.server import create_app  # noqa: E402
 from medical_appointment.services.appointment_service import PROFESSIONALS  # noqa: E402
@@ -14,7 +12,7 @@ from medical_appointment.services.appointment_service import PROFESSIONALS  # no
 pytestmark = [
     pytest.mark.e2e,
     pytest.mark.skipif(
-        not os.environ.get("OPENROUTER_API_KEY"),
+        not (os.environ.get("OPENROUTER_API_KEY") or dotenv_values().get("OPENROUTER_API_KEY")),
         reason="OPENROUTER_API_KEY não definida",
     ),
 ]
@@ -22,8 +20,16 @@ pytestmark = [
 
 @pytest.fixture(scope="module")
 def client():
-    # um único app => um único AppointmentService compartilhado entre requisições
-    return TestClient(create_app())
+    # .env só é carregado durante os testes e2e (load_dotenv muta os.environ,
+    # inclusive via load_config); o ambiente é restaurado ao final do módulo.
+    saved = dict(os.environ)
+    load_dotenv()
+    try:
+        # um único app => um único AppointmentService compartilhado entre requisições
+        yield TestClient(create_app())
+    finally:
+        os.environ.clear()
+        os.environ.update(saved)
 
 
 def make_a_request(client: TestClient, question: str):

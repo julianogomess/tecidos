@@ -1,6 +1,6 @@
 import logging
 
-from medical_appointment.graph.nodes.scheduler import missing_field_errors
+from medical_appointment.graph.nodes.validation import missing_field_errors
 from medical_appointment.graph.state import GraphState
 from medical_appointment.services.appointment_service import parse_datetime
 

@@ -68,3 +68,22 @@ async def test_message_fallback_on_llm_error():
     out = await create_message_generator_node(llm)({"messages": [HumanMessage("oi")], "intent": "unknown"})
     assert out["messages"][-1].content == "Desculpe, errei!"
     assert isinstance(out["messages"][-1], AIMessage)
+
+
+import pytest  # noqa: E402
+
+
+@pytest.mark.parametrize("blank", ["", "   "])
+async def test_scheduler_blank_patient_name_is_missing(blank):
+    node = create_scheduler_node(AppointmentService())
+    out = await node({"professionalId": 1, "datetime": _future_iso(), "patientName": blank})
+    assert out["actionSuccess"] is False
+    assert "Patient name is required" in out["actionError"]
+
+
+@pytest.mark.parametrize("blank", ["", "   "])
+async def test_canceller_blank_patient_name_is_missing(blank):
+    node = create_canceller_node(AppointmentService())
+    out = await node({"professionalId": 1, "datetime": _future_iso(), "patientName": blank})
+    assert out["actionSuccess"] is False
+    assert "Patient name is required" in out["actionError"]

@@ -6,9 +6,9 @@ requires-python = ">=3.12"
 dependencies = [
     "fastapi",
     "uvicorn[standard]",
-    "langgraph",
+    "langgraph>=1.0",
     "langchain-openai",
-    "langchain-core",
+    "langchain-core>=1.0",
     "pydantic",
     "python-dotenv",
 ]
@@ -25,5 +25,6 @@ packages = ["src/medical_appointment"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 markers = ["e2e: chama o OpenRouter de verdade"]

@@ -7,7 +7,7 @@ from medical_appointment.server import create_app
 # curl \
 #  -X POST \
 #  -H 'Content-type: application/json' \
-#  --data '{"question": "upper"}' \
+#  --data '{"question": "Quero agendar uma consulta com o Dr. Alicio da Silva amanhã às 10h, me chamo Maria"}' \
 #  localhost:3000/chat
 
 

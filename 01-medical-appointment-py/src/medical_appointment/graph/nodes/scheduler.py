@@ -1,20 +1,10 @@
 import logging
 
+from medical_appointment.graph.nodes.validation import missing_field_errors
 from medical_appointment.graph.state import GraphState
 from medical_appointment.services.appointment_service import parse_datetime
 
 logger = logging.getLogger(__name__)
-
-REQUIRED_FIELDS = (
-    ("professionalId", "Professional ID is required"),
-    ("datetime", "Appointment datetime is required"),
-    ("patientName", "Patient name is required"),
-)
-
-
-def missing_field_errors(state: GraphState) -> list[str]:
-    return [msg for key, msg in REQUIRED_FIELDS if state.get(key) is None]
-
 
 def create_scheduler_node(service):
     async def scheduler(state: GraphState) -> dict:
