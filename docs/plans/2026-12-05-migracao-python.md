@@ -9,14 +9,14 @@
 **Stack:** Python 3.12 (uv), FastAPI, uvicorn, langgraph, langchain-openai, pydantic v2, python-dotenv, pytest, pytest-asyncio, httpx.
 
 **Spec:** `docs/specs/2026-12-05-migracao-python-design.md`
-**Fonte original:** `scratchpad/base/` (cópia do repositório).
+**Fonte original:** `referencia/03-medical-appointment-z/` (cópia do repositório).
 
 ## Restrições globais
 - `requires-python = ">=3.12"`; projeto em `01-medical-appointment-py/`, pacote `src/medical_appointment/`.
 - Contrato: `POST /chat` body `{"question": str}` com `min_length=10` (422 se menor); resposta 200 = estado final do grafo em JSON; 500 com `{"error": "An error occurred while processing your request."}` em exceção.
 - Prompts, profissionais, agendamentos-semente e mensagens de erro copiados literalmente do original (textos em PT-BR mantidos).
 - Modelo: `arcee-ai/trinity-large-preview:free`, provider `{"sort": {"by": "throughput", "partition": "none"}}`, temperature 0.7, x_title `IA Devs - Prompt Chaining Article Generator`, base_url `https://openrouter.ai/api/v1`.
-- Pasta sem git: passos de commit omitidos.
+- Repositório git local na branch `feat/migracao-python`: cada tarefa termina com um commit.
 
 ## Foco de revisão
 1. LLM devolve `datetime` com offset (`2026-12-06T13:00:00-03:00`) em vez de `Z` → deve casar com o mesmo instante UTC (Task 2).
