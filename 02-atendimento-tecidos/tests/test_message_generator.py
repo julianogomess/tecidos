@@ -17,6 +17,7 @@ def _ok_llm(text="Mensagem gerada com sucesso para o cliente."):
 
 
 async def test_message_success_returns_ai_message():
+    """Gerador de resposta devolve uma mensagem de IA quando o LLM funciona."""
     llm = _ok_llm()
     out = await create_message_generator_node(llm)(
         {"messages": [HumanMessage("oi")], "intent": "faq", "actionSuccess": True,
@@ -29,6 +30,7 @@ async def test_message_success_returns_ai_message():
 
 
 async def test_message_includes_action_error_in_prompt():
+    """O erro da ação é incluído no prompt do gerador de resposta."""
     llm = _ok_llm()
     await create_message_generator_node(llm)(
         {"messages": [HumanMessage("oi")], "intent": "human_support", "actionSuccess": False,
@@ -40,6 +42,7 @@ async def test_message_includes_action_error_in_prompt():
 
 
 async def test_unknown_scenario_name():
+    """Nome de cenário desconhecido cai num comportamento seguro."""
     llm = _ok_llm()
     await create_message_generator_node(llm)(
         {"messages": [HumanMessage("oi")], "intent": "unknown"}
@@ -48,6 +51,7 @@ async def test_unknown_scenario_name():
 
 
 async def test_scenario_system_error_when_identify_error_set():
+    """Erro na identificação seleciona o cenário de erro de sistema."""
     llm = _ok_llm()
     await create_message_generator_node(llm)(
         {"messages": [HumanMessage("oi")], "error": "falha tecnica xyz"}
@@ -60,6 +64,7 @@ async def test_scenario_system_error_when_identify_error_set():
 
 
 async def test_system_prompt_mentions_company_and_scenarios():
+    """O prompt do sistema cita a empresa e os cenários de resposta."""
     llm = _ok_llm()
     await create_message_generator_node(llm)({"messages": [], "intent": "unknown"})
     system = json.loads(llm.calls[0][0])
@@ -70,6 +75,7 @@ async def test_system_prompt_mentions_company_and_scenarios():
 
 
 async def test_message_fallback_on_llm_error():
+    """Se o LLM falhar, o gerador devolve a mensagem de fallback."""
     llm = FakeLLM({MessageSchema: StructuredResult(success=False, error="x")})
     out = await create_message_generator_node(llm)(
         {"messages": [HumanMessage("oi")], "intent": "unknown"}
@@ -79,6 +85,7 @@ async def test_message_fallback_on_llm_error():
 
 
 async def test_message_exception_fallback_is_portuguese():
+    """A mensagem de fallback por exceção está em português."""
     class Boom:
         async def generate_structured(self, *_a):
             raise RuntimeError("x")
@@ -90,6 +97,7 @@ async def test_message_exception_fallback_is_portuguese():
 
 
 def test_error_scenarios_ask_for_one_complete_message_and_no_hardcoded_topics():
+    """Cenários de erro pedem uma única mensagem completa, sem tópicos fixos no código."""
     from atendimento_tecidos.prompts.v1.message_generator import get_user_prompt_template
     from atendimento_tecidos.services.faq_service import FAQ
 

@@ -13,6 +13,7 @@ from tests.fakes import FakeLLM
 
 
 async def test_identify_maps_product_filters():
+    """Identificação de intenção repassa os filtros de produto ao estado."""
     data = IntentSchema(
         intent="product_recommendation", fabricType="linho", usage="cortinas",
         maxPrice=60.0, marketplace="shopee",
@@ -29,12 +30,14 @@ async def test_identify_maps_product_filters():
 
 
 async def test_identify_llm_failure_sets_unknown():
+    """Falha do LLM na identificação resulta em intenção 'unknown'."""
     llm = FakeLLM({IntentSchema: StructuredResult(success=False, error="boom user_id=1")})
     out = await create_identify_intent_node(llm)({"messages": [HumanMessage("oi")]})
     assert out == {"intent": "unknown", "error": "Serviço de IA indisponível no momento"}
 
 
 async def test_identify_exception_is_sanitized():
+    """Exceção na identificação é sanitizada, sem expor detalhes internos."""
     class Boom:
         async def generate_structured(self, *_a):
             raise RuntimeError("secret provider detail")
@@ -44,6 +47,7 @@ async def test_identify_exception_is_sanitized():
 
 
 def test_system_prompt_lists_catalog_and_topics():
+    """O prompt de identificação lista os tecidos do catálogo e os tópicos de FAQ."""
     prompt = json.loads(get_system_prompt())
     raw = json.dumps(prompt, ensure_ascii=False)
     assert COMPANY_NAME in raw
@@ -60,6 +64,7 @@ def test_system_prompt_lists_catalog_and_topics():
 
 
 def test_metro_rule_and_contrasting_examples():
+    """O prompt traz a regra do metro e exemplos contrastantes."""
     prompt = json.loads(get_system_prompt())
     raw = json.dumps(prompt, ensure_ascii=False)
     assert "venda_por_metro" in raw
@@ -75,6 +80,7 @@ def test_metro_rule_and_contrasting_examples():
 
 
 def test_intent_schema_enums_are_literal():
+    """Os campos enumerados do schema de intenção são Literal válidos."""
     import pytest
     from pydantic import ValidationError
 
@@ -89,6 +95,7 @@ def test_intent_schema_enums_are_literal():
 
 
 def test_prompt_examples_are_valid_and_resolvable():
+    """Os exemplos do prompt são válidos e resolvem contra os dados reais."""
     prompt = json.loads(get_system_prompt())
     catalog = CatalogService()
     for example in prompt["examples"]:

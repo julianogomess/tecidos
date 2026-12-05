@@ -24,6 +24,7 @@ def _client(llm: FakeLLM) -> TestClient:
 
 
 def test_route_by_intent():
+    """O roteamento envia cada intenção ao nó certo e erros ao gerador de mensagem."""
     assert route_by_intent({"intent": "human_support"}) == "human_support"
     assert route_by_intent({"intent": "faq"}) == "faq"
     assert route_by_intent({"intent": "social_media"}) == "social_media"
@@ -34,6 +35,7 @@ def test_route_by_intent():
 
 
 def test_greeting_oi_returns_200_unknown():
+    """Saudação 'oi' devolve 200 com intenção unknown e o menu."""
     llm = FakeLLM({
         IntentSchema: StructuredResult(success=True, data=IntentSchema(intent="unknown")),
         MessageSchema: StructuredResult(success=True, data=MessageSchema(message=MENU)),
@@ -47,6 +49,7 @@ def test_greeting_oi_returns_200_unknown():
 
 @pytest.mark.parametrize("question", ["", "   "])
 def test_empty_question_returns_422(question):
+    """Pergunta vazia ou em branco é rejeitada com 422."""
     llm = FakeLLM({})
     res = _client(llm).post("/chat", json={"question": question})
     assert res.status_code == 422
@@ -54,6 +57,7 @@ def test_empty_question_returns_422(question):
 
 
 def test_chat_product_flow():
+    """Fluxo completo de recomendação de produto pelo endpoint /chat."""
     llm = FakeLLM({
         IntentSchema: StructuredResult(
             success=True,
@@ -76,6 +80,7 @@ def test_chat_product_flow():
 
 
 def test_chat_llm_down_returns_200_with_fallback():
+    """Com o LLM fora do ar, /chat responde 200 com mensagem de fallback."""
     llm = FakeLLM({
         IntentSchema: StructuredResult(
             success=False, error="provider 401 for user_id=abc123 at https://openrouter.ai/x"
@@ -93,6 +98,7 @@ def test_chat_llm_down_returns_200_with_fallback():
 
 
 def test_graph_exception_returns_500():
+    """Exceção no grafo vira 500 com mensagem genérica."""
     class Boom:
         async def ainvoke(self, *_a, **_k):
             raise RuntimeError("x")

@@ -16,6 +16,7 @@ from atendimento_tecidos.services.support_service import SupportService
 
 
 async def test_human_support_success_returns_ticket():
+    """Atendimento humano com nome informado abre um ticket com protocolo."""
     node = create_human_support_node(SupportService())
     out = await node({"customerName": "  Maria  ", "subject": " pedido atrasado "})
     assert out["actionSuccess"] is True
@@ -25,6 +26,7 @@ async def test_human_support_success_returns_ticket():
 
 
 async def test_human_support_missing_name():
+    """Atendimento humano sem nome falha pedindo o nome ao cliente."""
     out = await create_human_support_node(SupportService())({"subject": "troca"})
     assert out["actionSuccess"] is False
     assert "Nome do cliente é obrigatório" in out["actionError"]
@@ -32,6 +34,7 @@ async def test_human_support_missing_name():
 
 @pytest.mark.parametrize("blank", ["", "   "])
 async def test_human_support_blank_name_is_missing(blank):
+    """Nome em branco ou só com espaços conta como nome ausente."""
     out = await create_human_support_node(SupportService())(
         {"customerName": blank, "subject": "troca"}
     )
@@ -40,11 +43,13 @@ async def test_human_support_blank_name_is_missing(blank):
 
 
 async def test_human_support_missing_both_joined():
+    """Quando faltam nome e motivo, o pedido de dados junta os dois campos."""
     out = await create_human_support_node(SupportService())({})
     assert out["actionError"] == "Nome do cliente é obrigatório, Assunto é obrigatório"
 
 
 async def test_faq_success_returns_item():
+    """FAQ com tópico conhecido devolve o item correspondente."""
     out = await create_faq_node(FaqService())({"faqTopic": "frete"})
     assert out["actionSuccess"] is True
     assert out["actionData"]["id"] == "frete"
@@ -52,6 +57,7 @@ async def test_faq_success_returns_item():
 
 
 async def test_faq_unknown_topic():
+    """FAQ com tópico desconhecido falha e lista os tópicos disponíveis."""
     out = await create_faq_node(FaqService())({"faqTopic": "garantia"})
     assert out == {
         "actionSuccess": False,
@@ -60,24 +66,28 @@ async def test_faq_unknown_topic():
 
 
 async def test_faq_missing_topic():
+    """FAQ sem tópico falha pedindo o assunto da dúvida."""
     out = await create_faq_node(FaqService())({"faqTopic": "  "})
     assert out["actionSuccess"] is False
     assert "Tema da dúvida é obrigatório" in out["actionError"]
 
 
 async def test_social_all_networks_when_blank():
+    """Redes sociais sem rede informada devolve todas as redes."""
     out = await create_social_media_node(SocialMediaService())({"socialNetwork": "  "})
     assert out["actionSuccess"] is True
     assert len(out["actionData"]) == len(SOCIAL_MEDIA)
 
 
 async def test_social_single_network():
+    """Redes sociais com uma rede informada devolve só essa rede."""
     out = await create_social_media_node(SocialMediaService())({"socialNetwork": "instagram"})
     assert out["actionSuccess"] is True
     assert [n["network"] for n in out["actionData"]] == ["instagram"]
 
 
 async def test_social_unknown_network_lists_available():
+    """Rede social desconhecida falha e lista as redes disponíveis."""
     out = await create_social_media_node(SocialMediaService())({"socialNetwork": "facebook"})
     assert out["actionSuccess"] is False
     assert out["actionError"] == "Rede social não encontrada"
@@ -87,6 +97,7 @@ async def test_social_unknown_network_lists_available():
 
 
 async def test_product_success():
+    """Recomendação de produtos com filtros válidos devolve os tecidos encontrados."""
     out = await create_product_recommendation_node(CatalogService())(
         {"color": "azul", "marketplace": "mercado_livre"}
     )
@@ -96,6 +107,7 @@ async def test_product_success():
 
 
 async def test_product_no_match_message():
+    """Recomendação sem nenhum tecido compatível devolve mensagem de nada encontrado."""
     out = await create_product_recommendation_node(CatalogService())(
         {"fabricType": "seda", "color": "azul", "maxPrice": 1}
     )
@@ -106,6 +118,7 @@ async def test_product_no_match_message():
 
 
 async def test_product_blank_filters_ignored():
+    """Filtros de produto em branco são ignorados na busca."""
     node = create_product_recommendation_node(CatalogService())
     blank = await node(
         {"fabricType": "", "color": "  ", "usage": "", "marketplace": "", "maxPrice": 0}
@@ -116,6 +129,7 @@ async def test_product_blank_filters_ignored():
 
 
 async def test_product_unexpected_exception_is_generic():
+    """Exceção inesperada na busca de produtos vira mensagem genérica, sem vazar detalhes."""
     class Boom:
         def search(self, **kwargs):
             raise RuntimeError("segredo interno")

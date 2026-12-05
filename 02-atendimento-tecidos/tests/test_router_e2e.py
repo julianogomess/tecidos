@@ -1,11 +1,15 @@
 """E2E real: chama o OpenRouter de verdade. Pulado sem OPENROUTER_API_KEY."""
 
+import json
 import os
+import time
+from pathlib import Path
 
 import pytest
 from dotenv import dotenv_values, load_dotenv
 from fastapi.testclient import TestClient
 
+from atendimento_tecidos.scenarios import DEMO_SCENARIOS, evaluate_checks
 from atendimento_tecidos.server import create_app
 
 pytestmark = [
@@ -40,42 +44,43 @@ def ask(client: TestClient, question: str) -> dict:
     return response.json()
 
 
-def test_human_support(client):
-    body = ask(
-        client,
-        "Meu nome é Ana Paula e quero falar com um atendente sobre um pedido que chegou com defeito",
+RESULTS: list[dict] = []
+REPORT_FILE = Path(__file__).resolve().parents[1] / "reports" / "e2e-scenarios.json"
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _write_scenario_results():
+    """Grava reports/e2e-scenarios.json uma vez, ao final do módulo."""
+    yield
+    if RESULTS:
+        REPORT_FILE.parent.mkdir(exist_ok=True)
+        REPORT_FILE.write_text(json.dumps(RESULTS, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+@pytest.mark.parametrize("scenario", DEMO_SCENARIOS, ids=[s["id"] for s in DEMO_SCENARIOS])
+def test_scenario(client, scenario):
+    """Cenário de demonstração com o modelo real: todos os checks declarados passam."""
+    started = time.perf_counter()
+    response = client.post("/chat", json={"question": scenario["question"]})
+    duration = time.perf_counter() - started
+    print(f"\n[{scenario['question']}] -> {response.status_code} {response.text}")
+    body = response.json() if response.status_code == 200 else {}
+    checks = evaluate_checks(scenario, body)
+    messages = body.get("messages") or []
+    RESULTS.append(
+        {
+            "id": scenario["id"],
+            "title": scenario["title"],
+            "question": scenario["question"],
+            "statusCode": response.status_code,
+            "intent": body.get("intent"),
+            "actionSuccess": body.get("actionSuccess"),
+            "actionData": body.get("actionData"),
+            "lastMessage": messages[-1]["content"] if messages else None,
+            "checks": checks,
+            "durationSeconds": round(duration, 3),
+        }
     )
-    assert body["intent"] == "human_support"
-    assert body["actionSuccess"] is True
-    assert body["actionData"]["protocol"].startswith("AUR-")
-
-
-def test_faq(client):
-    body = ask(client, "Vocês cobram frete? Qual o valor mínimo para frete grátis?")
-    assert body["intent"] == "faq"
-    assert body["actionSuccess"] is True
-    assert body["actionData"]["id"] == "frete"
-
-
-def test_social_media(client):
-    body = ask(client, "Qual é o Instagram de vocês?")
-    assert body["intent"] == "social_media"
-    assert body["actionSuccess"] is True
-
-
-def test_product_recommendation(client):
-    body = ask(client, "Quero um tecido de linho para fazer cortinas, até 60 reais o metro")
-    assert body["intent"] == "product_recommendation"
-    assert body["actionSuccess"] is True
-    assert body["actionData"]
-    assert all(p["pricePerMeter"] <= 60 for p in body["actionData"])
-
-
-def test_greeting_returns_menu(client):
-    body = ask(client, "oi")
-    assert body["intent"] == "unknown"
-    last = body["messages"][-1]
-    assert last["type"] == "ai"
-    assert last["content"].strip()
-    content = last["content"].casefold()
-    assert any(t in content for t in ("atendente", "tecido", "redes", "dúvida", "duvida"))
+    assert response.status_code == 200
+    failed = [c for c in checks if not c["passed"]]
+    assert not failed, failed

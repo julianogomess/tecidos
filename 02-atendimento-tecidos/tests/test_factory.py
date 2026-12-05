@@ -17,6 +17,7 @@ def _spy(monkeypatch):
 
 
 def test_graph_calls_share_the_same_services(monkeypatch):
+    """Chamadas ao mesmo grafo compartilham as mesmas instâncias de serviços."""
     seen = _spy(monkeypatch)
     factory.graph()
     factory.graph()
@@ -26,6 +27,7 @@ def test_graph_calls_share_the_same_services(monkeypatch):
 
 
 def test_build_graph_creates_fresh_services_each_call(monkeypatch):
+    """Cada build_graph cria serviços novos, sem estado compartilhado."""
     seen = _spy(monkeypatch)
     factory.build_graph()
     factory.build_graph()
