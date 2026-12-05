@@ -1236,6 +1236,7 @@ dependencies = [
     { name = "langgraph" },
     { name = "pydantic" },
     { name = "python-dotenv" },
+    { name = "truststore" },
     { name = "uvicorn", extra = ["standard"] },
 ]
 
@@ -1255,6 +1256,7 @@ requires-dist = [
     { name = "langgraph", specifier = ">=1.0" },
     { name = "pydantic" },
     { name = "python-dotenv" },
+    { name = "truststore", specifier = ">=0.10.5" },
     { name = "uvicorn", extras = ["standard"] },
 ]
 

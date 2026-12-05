@@ -25,8 +25,11 @@ def client():
     saved = dict(os.environ)
     load_dotenv()
     try:
-        # um único app => um único AppointmentService compartilhado entre requisições
-        yield TestClient(create_app())
+        # um único app => um único AppointmentService compartilhado entre requisições.
+        # O "with" mantém um único event loop durante o módulo; sem ele cada requisição
+        # roda num loop novo e o cliente HTTP assíncrono do LLM quebra ("Event loop is closed").
+        with TestClient(create_app()) as test_client:
+            yield test_client
     finally:
         os.environ.clear()
         os.environ.update(saved)
