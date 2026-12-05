@@ -53,8 +53,8 @@ O nome da loja está em `src/atendimento_tecidos/company.py`. Os prompts ficam e
 - Variáveis de ambiente: `UV_SYSTEM_CERTS=1` (usa os certificados do sistema) e, no Windows, `PYTHONUTF8=1`.
 - Uma chave do [OpenRouter](https://openrouter.ai/): copie `.env.example` para `.env` e preencha `OPENROUTER_API_KEY`.
 
-Modelos usados (gratuitos, com fallback nesta ordem, definidos em `config.py`):
-`baidu/ernie-5.5-flash-preview:free`, `nvidia/nemotron-3.5-super-vl:free`, `particle-ai/particle-1:free`.
+Modelos usados (pagos e baratos, com fallback nesta ordem, definidos em `config.py`):
+`openai/gpt-oss-20b`, `meta-llama/llama-3.1-8b-instruct`, `upstage/solar-mini-4-5`. Foram escolhidos em benchmark (5 cenários da demo + 4 casos extras, 3 rodadas, 27/27 acertos cada); custam menos de US$ 0,001 por mensagem. É preciso ter créditos no OpenRouter.
 
 ## Rodar o servidor
 
