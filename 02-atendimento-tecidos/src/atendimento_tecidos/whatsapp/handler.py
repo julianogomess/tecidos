@@ -38,9 +38,11 @@ class MessageHandler:
         # trava por telefone + quantas mensagens a usam (rodando ou na fila); some quando chega a 0
         self._locks: dict[str, tuple[asyncio.Lock, int]] = {}
 
-    async def _send(self, to: str, text: str) -> None:
+    async def _send(self, to: str, text: str, delivered: list[str] | None = None) -> None:
         for part in to_whatsapp(text):
             await self._whatsapp.send_text(to, part)
+            if delivered is not None:
+                delivered.append(part)
 
     async def handle(self, msg: IncomingMessage) -> None:
         who = mask_phone(msg.wa_id)
@@ -61,6 +63,7 @@ class MessageHandler:
 
     async def _process(self, msg: IncomingMessage, who: str) -> None:
         logger.info("📩 Message from %s (%s)", who, msg.kind)
+        delivered: list[str] = []
         try:
             if find_staff(msg.wa_id, self._staff) is not None:
                 await self._staff_command(msg, who)
@@ -68,29 +71,39 @@ class MessageHandler:
             if await self._store.hit_rate_limit(msg.wa_id, self._settings.rate_limit_per_hour):
                 logger.warning("🚦 Rate limit reached for %s", who)
                 if await self._store.once_per(f"rate:{msg.wa_id}", minutes=60):
-                    await self._send(msg.wa_id, RATE_LIMIT_MESSAGE)
+                    await self._send(msg.wa_id, RATE_LIMIT_MESSAGE, delivered)
                 return
             if msg.kind != "text":
-                await self._send(msg.wa_id, NON_TEXT_MESSAGE)
+                await self._send(msg.wa_id, NON_TEXT_MESSAGE, delivered)
                 return
             handoff = await self._store.active_handoff(msg.wa_id)
             if handoff is not None:
                 await self._handoff_notice(msg.wa_id, handoff, who)
                 return
             thread_id, result = await self._answer(msg, who)
-            await self._send(msg.wa_id, result["messages"][-1].content)
+            await self._send(msg.wa_id, result["messages"][-1].content, delivered)
             logger.info("📤 Reply sent to %s", who)
-            if result.get("intent") == "human_support" and result.get("actionSuccess"):
-                await self._start_handoff(msg.wa_id, result["actionData"], who)
-            await self._remember(msg.wa_id, result, who)
-            if self._summarizer is not None:
-                await self._summarizer.maybe_summarize(self._graph, thread_id, msg.wa_id)
         except Exception as exc:  # noqa: BLE001
             logger.error("❌ Error handling message from %s: %s", who, exc)
+            if delivered:
+                return  # a cliente já recebeu (parte d)a resposta: não mandar erro por cima
             try:
                 await self._whatsapp.send_text(msg.wa_id, GENERIC_ERROR_MESSAGE)
             except Exception as send_exc:  # noqa: BLE001
                 logger.error("❌ Could not send error message to %s: %s", who, send_exc)
+            return
+        await self._after_reply(msg.wa_id, thread_id, result, who)
+
+    async def _after_reply(self, phone: str, thread_id: str, result: dict, who: str) -> None:
+        """Passos depois da resposta entregue: falhas aqui só vão para o log."""
+        if result.get("intent") == "human_support" and result.get("actionSuccess"):
+            try:
+                await self._start_handoff(phone, result["actionData"], who)
+            except Exception as exc:  # noqa: BLE001
+                logger.error("❌ Could not start handoff for %s: %s", who, exc)
+        await self._remember(phone, result, who)
+        if self._summarizer is not None:
+            await self._summarizer.maybe_summarize(self._graph, thread_id, phone)
 
     async def _staff_command(self, msg: IncomingMessage, who: str) -> None:
         command, protocol = parse_staff_command(msg.text if msg.kind == "text" else None)

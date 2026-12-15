@@ -386,3 +386,24 @@ async def test_three_quick_messages_never_overlap(store):
     assert events == ["start 1", "end 1", "start 2", "end 2", "start 3", "end 3"]
     assert [t for _, t in whatsapp.texts] == ["resposta 1", "resposta 2", "resposta 3"]
     assert handler._locks == {}
+
+
+async def test_partial_send_failure_does_not_send_generic(store, caplog):
+    """Se a 2ª parte de uma resposta longa falhar, não chega uma mensagem de erro depois da 1ª."""
+    from atendimento_tecidos.services.whatsapp_client import WhatsAppError
+
+    class FailsSecond(FakeWhatsApp):
+        """Falha só na 2ª parte da resposta; qualquer outra mensagem é entregue."""
+
+        async def send_text(self, to, body):
+            if body.startswith("x") and self.texts:
+                raise WhatsAppError("WhatsApp API 500: erro")
+            await super().send_text(to, body)
+
+    long_reply = ("x" * 3000 + "\n\n") * 2
+    handler, whatsapp = _handler(store, llm=_llm(reply=long_reply), whatsapp=FailsSecond())
+    with caplog.at_level(logging.ERROR):
+        await handler.handle(_text("oi"))
+    assert len(whatsapp.texts) == 1
+    assert GENERIC_ERROR_MESSAGE not in [t for _, t in whatsapp.texts]
+    assert "WhatsApp API 500" in caplog.text

@@ -232,3 +232,22 @@ async def test_llm_does_not_get_store_whatsapp_link_for_ticket(store):
     details = json.loads([c for c in llm.calls if c[2] is MessageSchema][0][1])["details"]
     assert "whatsapp" not in details["actionData"]
     assert details["actionData"]["protocol"] == "AUR-000001"
+
+
+async def test_error_after_reply_does_not_send_generic(store, caplog):
+    """Erro no banco depois da confirmação não manda 'Desculpe, ocorreu um erro' por cima dela."""
+    class FailingHandoffStore:
+        def __init__(self, inner):
+            self._inner = inner
+
+        def __getattr__(self, name):
+            return getattr(self._inner, name)
+
+        async def start_handoff(self, *a, **k):
+            raise RuntimeError("disk I/O error")
+
+    handler, whatsapp, _ = _handler(FailingHandoffStore(store))
+    with caplog.at_level(logging.ERROR):
+        await handler.handle(_msg("quero um atendente", "w1"))
+    assert whatsapp.texts == [(CUSTOMER, CONFIRMATION)]
+    assert "disk I/O error" in caplog.text
