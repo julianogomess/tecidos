@@ -12,12 +12,14 @@ def interest_from_turn(state: dict) -> str | None:
     if state.get("intent") != "product_recommendation":
         return None
     parts = []
+    if state.get("category"):
+        parts.append(state["category"])
     if state.get("fabricType"):
         parts.append(state["fabricType"])
     if state.get("color"):
         parts.append(f"cor {state['color']}")
     if state.get("maxPrice"):
-        parts.append(f"até {_price(state['maxPrice'])}/m")
+        parts.append(f"até {_price(state['maxPrice'])}")
     if state.get("usage"):
         parts.append(f"para {state['usage']}")
     if state.get("marketplace") in _MARKETPLACES:

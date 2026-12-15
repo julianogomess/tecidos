@@ -34,8 +34,8 @@ def test_default_content_matches_current_data():
 def test_validate_reports_missing_field(tmp_path):
     """Produto sem preço é apontado com arquivo, posição e campo."""
     d = _copy_default(tmp_path)
-    _edit(d, "catalogo.json", lambda items: items[2].pop("pricePerMeter"))
-    assert "catalogo.json, item 3: falta pricePerMeter" in validate_content(d)
+    _edit(d, "catalogo.json", lambda items: items[2].pop("price"))
+    assert "catalogo.json, item 3: falta price" in validate_content(d)
 
 
 def test_validate_rejects_bad_marketplace(tmp_path):
@@ -131,3 +131,28 @@ def test_privacy_email_is_optional(tmp_path, change):
     _edit(d, "loja.json", change)
     assert validate_content(d) == []
     assert load_content(d).store["emailPrivacidade"] == ""
+
+
+def test_products_get_unit_metro_by_default():
+    """Sem unit, o produto é vendido por metro; unit aceita metro ou peça."""
+    data = load_content(DEFAULT_CONTENT_DIR)
+    assert all(p["unit"] == "metro" for p in data.products)
+    assert all(p["category"] for p in data.products)
+
+
+def test_validate_accepts_ready_made_piece(tmp_path):
+    """Uma peça pronta (unit=peça) é válida e mantém o preço da peça."""
+    d = _copy_default(tmp_path)
+    _edit(d, "catalogo.json", lambda items: items[0].update(unit="peça", category="Peças prontas", price=69.9))
+    assert validate_content(d) == []
+    first = load_content(d).products[0]
+    assert (first["unit"], first["price"]) == ("peça", 69.9)
+
+
+def test_validate_rejects_bad_unit_and_missing_category(tmp_path):
+    """unit só aceita metro ou peça; category é obrigatória."""
+    d = _copy_default(tmp_path)
+    _edit(d, "catalogo.json", lambda items: (items[0].update(unit="caixa"), items[1].pop("category")))
+    errors = validate_content(d)
+    assert any("item 1" in e and "unit" in e for e in errors)
+    assert "catalogo.json, item 2: falta category" in errors

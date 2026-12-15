@@ -58,6 +58,7 @@ def test_system_prompt_lists_catalog_and_topics():
         assert item["network"] in prompt["social_networks"]
     for fabric in {p["fabricType"] for p in PRODUCTS}:
         assert fabric in prompt["catalog"]["fabricTypes"]
+    assert sorted(prompt["catalog"]["categories"]) == sorted({p["category"] for p in PRODUCTS})
     assert len(prompt["examples"]) >= 6
     assert set(prompt["rules"]) == {
         "human_support", "faq", "social_media", "product_recommendation", "unknown"

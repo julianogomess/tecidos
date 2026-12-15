@@ -14,7 +14,7 @@ def _clean_price(value) -> float | None:
 
 def create_product_recommendation_node(service):
     async def product_recommendation(state: GraphState) -> dict:
-        logger.info("🧵 Searching fabric recommendations...")
+        logger.info("🧵 Searching catalog recommendations...")
         try:
             products = service.search(
                 fabric_type=clean_text(state.get("fabricType")),
@@ -22,6 +22,7 @@ def create_product_recommendation_node(service):
                 usage=clean_text(state.get("usage")),
                 max_price=_clean_price(state.get("maxPrice")),
                 marketplace=clean_text(state.get("marketplace")),
+                category=clean_text(state.get("category")),
             )
             logger.info("✅ Found %d product(s)", len(products))
             return {"actionSuccess": True, "actionData": products}

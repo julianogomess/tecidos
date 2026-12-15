@@ -2,6 +2,7 @@
   {
     "id": 1,
     "name": "Tricoline Floral Azul",
+    "category": "Algodão e tricoline",
     "fabricType": "tricoline",
     "color": "Azul",
     "usages": [
@@ -9,13 +10,15 @@
       "camisas",
       "patchwork"
     ],
-    "pricePerMeter": 18.9,
+    "price": 18.9,
+    "unit": "metro",
     "marketplace": "mercado_livre",
     "url": "https://www.mercadolivre.com.br/exemplo/tricoline-floral-azul"
   },
   {
     "id": 2,
     "name": "Linho Misto Natural",
+    "category": "Linho",
     "fabricType": "linho",
     "color": "Bege",
     "usages": [
@@ -23,26 +26,30 @@
       "cortinas",
       "toalhas de mesa"
     ],
-    "pricePerMeter": 49.9,
+    "price": 49.9,
+    "unit": "metro",
     "marketplace": "shopee",
     "url": "https://shopee.com.br/exemplo/linho-misto-natural"
   },
   {
     "id": 3,
     "name": "Viscose Lisa Verde Esmeralda",
+    "category": "Viscose, crepe e malha",
     "fabricType": "viscose",
     "color": "Verde",
     "usages": [
       "vestidos",
       "blusas"
     ],
-    "pricePerMeter": 27.5,
+    "price": 27.5,
+    "unit": "metro",
     "marketplace": "mercado_livre",
     "url": "https://www.mercadolivre.com.br/exemplo/viscose-lisa-verde"
   },
   {
     "id": 4,
     "name": "Malha Algodão Mescla",
+    "category": "Viscose, crepe e malha",
     "fabricType": "malha",
     "color": "Cinza",
     "usages": [
@@ -50,26 +57,30 @@
       "camisetas",
       "uniformes"
     ],
-    "pricePerMeter": 34.0,
+    "price": 34.0,
+    "unit": "metro",
     "marketplace": "shopee",
     "url": "https://shopee.com.br/exemplo/malha-algodao-mescla"
   },
   {
     "id": 5,
     "name": "Jeans Stretch Azul Escuro",
+    "category": "Jeans",
     "fabricType": "jeans",
     "color": "Azul",
     "usages": [
       "calças",
       "jaquetas"
     ],
-    "pricePerMeter": 42.9,
+    "price": 42.9,
+    "unit": "metro",
     "marketplace": "mercado_livre",
     "url": "https://www.mercadolivre.com.br/exemplo/jeans-stretch-azul-escuro"
   },
   {
     "id": 6,
     "name": "Cetim Liso Vermelho",
+    "category": "Veludo, seda e cetim",
     "fabricType": "cetim",
     "color": "Vermelho",
     "usages": [
@@ -77,13 +88,15 @@
       "artesanato",
       "decoração"
     ],
-    "pricePerMeter": 23.9,
+    "price": 23.9,
+    "unit": "metro",
     "marketplace": "shopee",
     "url": "https://shopee.com.br/exemplo/cetim-liso-vermelho"
   },
   {
     "id": 7,
     "name": "Oxford Liso Branco",
+    "category": "Oxford",
     "fabricType": "oxford",
     "color": "Branco",
     "usages": [
@@ -91,13 +104,15 @@
       "uniformes",
       "camisas"
     ],
-    "pricePerMeter": 21.5,
+    "price": 21.5,
+    "unit": "metro",
     "marketplace": "mercado_livre",
     "url": "https://www.mercadolivre.com.br/exemplo/oxford-liso-branco"
   },
   {
     "id": 8,
     "name": "Algodão Cru Natural",
+    "category": "Algodão e tricoline",
     "fabricType": "algodão cru",
     "color": "Cru",
     "usages": [
@@ -105,13 +120,15 @@
       "decoração",
       "patchwork"
     ],
-    "pricePerMeter": 12.9,
+    "price": 12.9,
+    "unit": "metro",
     "marketplace": "shopee",
     "url": "https://shopee.com.br/exemplo/algodao-cru-natural"
   },
   {
     "id": 9,
     "name": "Tricoline Xadrez Rosa",
+    "category": "Algodão e tricoline",
     "fabricType": "tricoline",
     "color": "Rosa",
     "usages": [
@@ -119,13 +136,15 @@
       "camisas",
       "patchwork"
     ],
-    "pricePerMeter": 19.9,
+    "price": 19.9,
+    "unit": "metro",
     "marketplace": "shopee",
     "url": "https://shopee.com.br/exemplo/tricoline-xadrez-rosa"
   },
   {
     "id": 10,
     "name": "Linho Rústico Mostarda",
+    "category": "Linho",
     "fabricType": "linho",
     "color": "Amarelo",
     "usages": [
@@ -133,13 +152,15 @@
       "almofadas",
       "decoração"
     ],
-    "pricePerMeter": 56.0,
+    "price": 56.0,
+    "unit": "metro",
     "marketplace": "mercado_livre",
     "url": "https://www.mercadolivre.com.br/exemplo/linho-rustico-mostarda"
   },
   {
     "id": 11,
     "name": "Crepe Liso Preto",
+    "category": "Viscose, crepe e malha",
     "fabricType": "crepe",
     "color": "Preto",
     "usages": [
@@ -147,13 +168,15 @@
       "uniformes",
       "saias"
     ],
-    "pricePerMeter": 29.9,
+    "price": 29.9,
+    "unit": "metro",
     "marketplace": "shopee",
     "url": "https://shopee.com.br/exemplo/crepe-liso-preto"
   },
   {
     "id": 12,
     "name": "Veludo Molhado Marsala",
+    "category": "Veludo, seda e cetim",
     "fabricType": "veludo",
     "color": "Vinho",
     "usages": [
@@ -161,7 +184,8 @@
       "almofadas",
       "estofados"
     ],
-    "pricePerMeter": 89.9,
+    "price": 89.9,
+    "unit": "metro",
     "marketplace": "mercado_livre",
     "url": "https://www.mercadolivre.com.br/exemplo/veludo-molhado-marsala"
   }

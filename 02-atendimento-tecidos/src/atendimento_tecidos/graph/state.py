@@ -17,6 +17,7 @@ class GraphState(TypedDict, total=False):
     subject: str
     faqTopic: str
     socialNetwork: str
+    category: str
     fabricType: str
     color: str
     usage: str

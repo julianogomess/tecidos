@@ -247,9 +247,15 @@
       "max": 65.9
     },
     "vendaPorMetro": "Cada unidade é 1 metro; acima de 1 metro o tecido vai em peça única, sem corte.",
-    "outrosProdutos": [
-      "Colete feminino estampa oncinha forrado com sherpa (R$ 69,90)"
-    ],
     "coletadoEm": "2026-12-14"
-  }
+  },
+  "categoriasDoCatalogo": [
+    "Linho",
+    "Alfaiataria",
+    "Crepe e bengaline",
+    "Renda e chiffon",
+    "Lã e inverno",
+    "Oxford, tactel e chambray",
+    "Peças prontas"
+  ]
 }

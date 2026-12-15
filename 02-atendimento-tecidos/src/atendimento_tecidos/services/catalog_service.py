@@ -2,6 +2,8 @@ from atendimento_tecidos.content import get_content
 from atendimento_tecidos.utils.text import normalize
 
 PRODUCTS: list[dict] = get_content().products
+# categorias na ordem em que aparecem no catálogo
+CATEGORIES: tuple[str, ...] = tuple(dict.fromkeys(p["category"] for p in PRODUCTS))
 
 
 def _norm(text: str) -> str:
@@ -20,6 +22,7 @@ class CatalogService:
         usage: str | None = None,
         max_price: float | None = None,
         marketplace: str | None = None,
+        category: str | None = None,
         limit: int = 3,
     ) -> list[dict]:
         found = []
@@ -33,12 +36,14 @@ class CatalogService:
                 continue
             if usage and not any(_contains(u, usage) for u in product["usages"]):
                 continue
-            if max_price is not None and max_price > 0 and product["pricePerMeter"] > max_price:
+            if category and _norm(category).strip() != _norm(product["category"]):
+                continue
+            if max_price is not None and max_price > 0 and product["price"] > max_price:
                 continue
             if marketplace and not _contains(product["marketplace"], marketplace):
                 continue
             found.append(product)
         if not found:
             raise ValueError("Nenhum produto encontrado com esses critérios")
-        found.sort(key=lambda p: p["pricePerMeter"])
+        found.sort(key=lambda p: p["price"])
         return [{**p, "usages": list(p["usages"])} for p in found[:limit]]

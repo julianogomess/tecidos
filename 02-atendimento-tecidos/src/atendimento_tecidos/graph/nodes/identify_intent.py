@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 
 # Campos que valem só para o turno atual: zerados a cada mensagem nova.
 TURN_FIELDS: tuple[str, ...] = (
-    "intent", "customerName", "subject", "faqTopic", "socialNetwork", "fabricType", "color",
+    "intent", "customerName", "subject", "faqTopic", "socialNetwork", "category", "fabricType", "color",
     "usage", "maxPrice", "marketplace", "actionSuccess", "actionError", "actionData", "error",
 )
 

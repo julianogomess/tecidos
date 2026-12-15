@@ -35,11 +35,11 @@ def test_search_combined_filters_sorted_by_price():
     """Filtros combinados retornam resultados ordenados por preço."""
     result = CatalogService().search(color="azul", marketplace="mercado_livre", limit=12)
     assert len(result) == 2
-    prices = [r["pricePerMeter"] for r in result]
+    prices = [r["price"] for r in result]
     assert prices == sorted(prices)
     assert all(r["marketplace"] == "mercado_livre" for r in result)
     capped = CatalogService().search(max_price=30, limit=12)
-    assert capped and all(r["pricePerMeter"] <= 30 for r in capped)
+    assert capped and all(r["price"] <= 30 for r in capped)
     assert CatalogService().search(usage="Vestidos")
 
 
@@ -47,7 +47,7 @@ def test_search_limit_3():
     """A busca devolve no máximo 3 produtos."""
     result = CatalogService().search()
     assert len(result) == 3
-    assert result == sorted(result, key=lambda r: r["pricePerMeter"])
+    assert result == sorted(result, key=lambda r: r["price"])
     result[0]["name"] = "mutado"
     assert CatalogService().search()[0]["name"] != "mutado"
 
@@ -132,3 +132,12 @@ def test_whatsapp_single_source():
 
     wa = next(s for s in SOCIAL_MEDIA if s["network"] == "whatsapp")
     assert wa["url"] == SUPPORT_WHATSAPP
+
+
+def test_search_by_category_ignores_accents():
+    """A busca filtra pela categoria do catálogo, sem diferenciar acentos."""
+    category = PRODUCTS[0]["category"]
+    result = CatalogService().search(category=category.upper(), limit=12)
+    assert result and all(r["category"] == category for r in result)
+    with pytest.raises(ValueError):
+        CatalogService().search(category="categoria que não existe")

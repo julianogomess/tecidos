@@ -656,6 +656,7 @@ code, .mono { font-family: var(--mono); font-size: 0.86em; }
     ["subject", "Assunto"],
     ["faqTopic", "Tópico da dúvida"],
     ["socialNetwork", "Rede social"],
+    ["category", "Categoria"],
     ["fabricType", "Tipo de tecido"],
     ["color", "Cor"],
     ["usage", "Uso"],
@@ -834,8 +835,8 @@ code, .mono { font-family: var(--mono); font-size: 0.86em; }
       return {
         intent: "product_recommendation", fabricType: "linho", usage: "cortinas", maxPrice: 60, actionSuccess: true,
         actionData: [
-          { id: 2, name: "Linho Misto Natural", fabricType: "linho", color: "Bege", usages: ["decoração", "cortinas", "toalhas de mesa"], pricePerMeter: 49.9, marketplace: "shopee", url: "https://shopee.com.br/exemplo/linho-misto-natural" },
-          { id: 10, name: "Linho Rústico Mostarda", fabricType: "linho", color: "Amarelo", usages: ["cortinas", "almofadas", "decoração"], pricePerMeter: 56.0, marketplace: "mercado_livre", url: "https://www.mercadolivre.com.br/exemplo/linho-rustico-mostarda" },
+          { id: 2, name: "Linho Misto Natural", fabricType: "linho", color: "Bege", usages: ["decoração", "cortinas", "toalhas de mesa"], category: "Linho", price: 49.9, unit: "metro", marketplace: "shopee", url: "https://shopee.com.br/exemplo/linho-misto-natural" },
+          { id: 10, name: "Linho Rústico Mostarda", fabricType: "linho", color: "Amarelo", usages: ["cortinas", "almofadas", "decoração"], category: "Linho", price: 56.0, unit: "metro", marketplace: "mercado_livre", url: "https://www.mercadolivre.com.br/exemplo/linho-rustico-mostarda" },
         ],
         reply: "Encontrei duas ótimas opções de linho para cortinas dentro do seu orçamento:\n\n1. Linho Misto Natural (bege) — R$ 49,90/m na Shopee: https://shopee.com.br/exemplo/linho-misto-natural\n2. Linho Rústico Mostarda (amarelo) — R$ 56,00/m no Mercado Livre: https://www.mercadolivre.com.br/exemplo/linho-rustico-mostarda\n\nO Linho Misto Natural tem um tom neutro que combina com qualquer ambiente.",
       };
@@ -1142,11 +1143,11 @@ code, .mono { font-family: var(--mono); font-size: 0.86em; }
   function productCard(p) {
     if (!isPlainObject(p)) return null;
     const [mktLabel, mktClass] = MARKETPLACES[p.marketplace] || [String(p.marketplace || "—"), ""];
-    const meta = [p.fabricType, p.color].filter((x) => !isBlank(x)).join(" · ");
+    const meta = [p.category, p.fabricType, p.color].filter((x) => !isBlank(x)).join(" · ");
     return el("div", { class: "product" },
       el("div", { class: "product__top" },
         el("span", { class: "product__name" }, p.name || "Produto"),
-        el("span", { class: "product__price" }, fmtPrice(p.pricePerMeter), el("small", null, "/m"))),
+        el("span", { class: "product__price" }, fmtPrice(p.price), el("small", null, p.unit === "peça" ? " a peça" : "/m"))),
       meta ? el("span", { class: "product__meta" }, meta) : null,
       Array.isArray(p.usages) && p.usages.length ? el("div", { class: "tags", "aria-label": "Usos" }, p.usages.map((u) => el("span", { class: "tag" }, u))) : null,
       el("div", { class: "product__foot" },

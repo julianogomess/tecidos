@@ -91,9 +91,9 @@ def test_evaluate_checks_ops(check, expected):
 
 def test_evaluate_checks_all_lte():
     """all_lte exige lista não vazia com todos os valores abaixo do limite."""
-    check = {"label": "L", "path": "actionData[*].pricePerMeter", "op": "all_lte", "value": 60}
-    ok = {"actionData": [{"pricePerMeter": 50}, {"pricePerMeter": 60}]}
-    bad = {"actionData": [{"pricePerMeter": 50}, {"pricePerMeter": 61}]}
+    check = {"label": "L", "path": "actionData[*].price", "op": "all_lte", "value": 60}
+    ok = {"actionData": [{"price": 50}, {"price": 60}]}
+    bad = {"actionData": [{"price": 50}, {"price": 61}]}
     assert evaluate_checks({"checks": [check]}, ok)[0]["passed"] is True
     assert evaluate_checks({"checks": [check]}, bad)[0]["passed"] is False
     assert evaluate_checks({"checks": [check]}, {"actionData": []})[0]["passed"] is False
