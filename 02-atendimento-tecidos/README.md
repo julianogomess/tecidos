@@ -92,6 +92,17 @@ Invoke-RestMethod -Uri http://localhost:3000/chat -Method Post `
 
 A resposta traz `intent`, `actionSuccess`, `actionData` e a lista `messages`; a última mensagem (`type: "ai"`) é o texto para o cliente.
 
+## WhatsApp
+
+Com as variáveis `WHATSAPP_*` preenchidas (veja `.env.example`), o servidor expõe `/webhook` para a WhatsApp Cloud API da Meta:
+
+- `GET /webhook`: verificação da Meta (devolve `hub.challenge` quando `hub.verify_token` bate com `WHATSAPP_VERIFY_TOKEN`).
+- `POST /webhook`: confere a assinatura `X-Hub-Signature-256` com `WHATSAPP_APP_SECRET`, responde 200 na hora e processa em segundo plano.
+
+Cada mensagem passa por: deduplicação (a Meta reenvia) → limite de mensagens por hora → texto fixo para áudio/imagem → grafo com memória (sessão por telefone, renovada após `SESSION_TIMEOUT_HOURS` sem mensagens) → resposta no formato do WhatsApp, dividida se passar de 4096 caracteres. Mensagens do mesmo cliente são processadas uma de cada vez. Os logs mostram só os 4 últimos dígitos do telefone e nunca o texto das mensagens.
+
+Banco e memória ficam em `STORAGE_DIR` (`app.db` e `checkpoints.db`; padrão `var/`, fora do git).
+
 ## Testes
 
 ```bash

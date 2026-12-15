@@ -58,7 +58,7 @@ def create_message_generator_node(llm):
             if not result.success:
                 logger.info("⚠️  Message generation failed: %s", result.error)
                 return _reply(state, "Desculpe, errei!")
-            logger.info("✅ Message generated: %s", result.data.message)
+            logger.info("✅ Message generated (%d chars)", len(result.data.message))
             return _reply(state, result.data.message)
         except Exception as exc:  # noqa: BLE001
             logger.error("❌ Error in messageGenerator node: %s", exc)
