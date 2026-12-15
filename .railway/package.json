@@ -1,0 +1,12 @@
+{
+  "name": "tecidos-railway-iac",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "railway": "3.23.1",
+    "typescript": "7.0.2"
+  }
+}

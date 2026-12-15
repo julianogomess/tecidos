@@ -164,6 +164,8 @@ O endereço do ngrok muda a cada vez que você o inicia no plano gratuito; nesse
 
 ## 7. Publicação no Railway
 
+> **Atalho (infraestrutura como código):** o repositório tem `.railway/railway.ts`, que cria o serviço, a pasta do projeto, o Dockerfile, o healthcheck, o volume em `/data` e as variáveis que não são segredo. Com a CLI do Railway, rode `railway config plan` e `railway config apply` (veja `.railway/README.md`). Depois disso, só faltam no painel o domínio (porta 8080) e os segredos em **Variables**. Os passos abaixo são o caminho manual, pelo painel.
+
 1. Crie uma conta em railway.com (plano **Hobby**) e conecte o GitHub.
 2. **New Project → Deploy from GitHub repo** → escolha este repositório.
 3. No serviço criado → **Settings**:
