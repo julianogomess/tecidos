@@ -1,0 +1,196 @@
+"""Persistência em SQLite: chamados, sessões, deduplicação, handoff e limites."""
+
+import asyncio
+import datetime as dt
+from collections.abc import Callable
+from pathlib import Path
+
+import aiosqlite
+
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS seen_messages (id TEXT PRIMARY KEY, at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS counters (name TEXT PRIMARY KEY, value INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS tickets (
+    protocol TEXT PRIMARY KEY, customer_name TEXT NOT NULL, subject TEXT NOT NULL,
+    customer_phone TEXT, attendant TEXT NOT NULL, notified INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS handoffs (
+    phone TEXT PRIMARY KEY, protocol TEXT NOT NULL, attendant TEXT NOT NULL,
+    expires_at TEXT NOT NULL, last_notice_at TEXT
+);
+CREATE TABLE IF NOT EXISTS sessions (phone TEXT PRIMARY KEY, n INTEGER NOT NULL, last_seen TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS rate_events (phone TEXT NOT NULL, at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS rate_events_phone_at ON rate_events (phone, at);
+CREATE TABLE IF NOT EXISTS flags (key TEXT PRIMARY KEY, at TEXT NOT NULL);
+"""
+
+
+def _utcnow() -> dt.datetime:
+    return dt.datetime.now(dt.timezone.utc)
+
+
+def _iso(value: dt.datetime) -> str:
+    return value.astimezone(dt.timezone.utc).isoformat()
+
+
+def _parse(value: str | None) -> dt.datetime | None:
+    return dt.datetime.fromisoformat(value) if value else None
+
+
+class Store:
+    def __init__(self, db: aiosqlite.Connection, now: Callable[[], dt.datetime]) -> None:
+        self._db = db
+        self._now = now
+        self._lock = asyncio.Lock()
+
+    @classmethod
+    async def open(cls, path: Path, now: Callable[[], dt.datetime] | None = None) -> "Store":
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        db = await aiosqlite.connect(path)
+        await db.execute("PRAGMA journal_mode=WAL")
+        await db.executescript(_SCHEMA)
+        await db.commit()
+        return cls(db, now or _utcnow)
+
+    async def close(self) -> None:
+        await self._db.close()
+
+    async def _next_counter(self, name: str) -> int:
+        await self._db.execute(
+            "INSERT INTO counters (name, value) VALUES (?, 1) "
+            "ON CONFLICT(name) DO UPDATE SET value = value + 1",
+            (name,),
+        )
+        async with self._db.execute("SELECT value FROM counters WHERE name = ?", (name,)) as cur:
+            return (await cur.fetchone())[0]
+
+    async def mark_message_seen(self, message_id: str) -> bool:
+        async with self._lock:
+            cur = await self._db.execute(
+                "INSERT OR IGNORE INTO seen_messages (id, at) VALUES (?, ?)",
+                (message_id, _iso(self._now())),
+            )
+            await self._db.commit()
+            return cur.rowcount == 1
+
+    async def next_ticket(
+        self, customer_name: str, subject: str, customer_phone: str | None, attendants: list[str]
+    ) -> dict:
+        if not attendants:
+            raise ValueError("Nenhum atendente cadastrado")
+        async with self._lock:
+            number = await self._next_counter("ticket")
+            turn = await self._next_counter("attendant")
+            attendant = attendants[(turn - 1) % len(attendants)]
+            protocol = f"AUR-{number:06d}"
+            await self._db.execute(
+                "INSERT INTO tickets (protocol, customer_name, subject, customer_phone, attendant, created_at) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (protocol, customer_name, subject, customer_phone, attendant, _iso(self._now())),
+            )
+            await self._db.commit()
+            return {"protocol": protocol, "attendant": attendant}
+
+    async def get_ticket(self, protocol: str) -> dict | None:
+        async with self._db.execute(
+            "SELECT protocol, customer_name, subject, customer_phone, attendant, notified, created_at "
+            "FROM tickets WHERE protocol = ?",
+            (protocol,),
+        ) as cur:
+            row = await cur.fetchone()
+        if row is None:
+            return None
+        keys = ("protocol", "customerName", "subject", "customerPhone", "attendant", "notified", "createdAt")
+        ticket = dict(zip(keys, row))
+        ticket["notified"] = bool(ticket["notified"])
+        return ticket
+
+    async def set_ticket_notified(self, protocol: str, ok: bool) -> None:
+        async with self._lock:
+            await self._db.execute("UPDATE tickets SET notified = ? WHERE protocol = ?", (int(ok), protocol))
+            await self._db.commit()
+
+    async def start_handoff(self, phone: str, protocol: str, attendant: str, hours: int) -> None:
+        expires = self._now() + dt.timedelta(hours=hours)
+        async with self._lock:
+            await self._db.execute(
+                "INSERT OR REPLACE INTO handoffs (phone, protocol, attendant, expires_at, last_notice_at) "
+                "VALUES (?, ?, ?, ?, NULL)",
+                (phone, protocol, attendant, _iso(expires)),
+            )
+            await self._db.commit()
+
+    async def active_handoff(self, phone: str) -> dict | None:
+        async with self._db.execute(
+            "SELECT protocol, attendant, expires_at, last_notice_at FROM handoffs WHERE phone = ?", (phone,)
+        ) as cur:
+            row = await cur.fetchone()
+        if row is None or _parse(row[2]) <= self._now():
+            return None
+        return {"protocol": row[0], "attendant": row[1], "lastNoticeAt": _parse(row[3])}
+
+    async def touch_handoff_notice(self, phone: str) -> None:
+        async with self._lock:
+            await self._db.execute(
+                "UPDATE handoffs SET last_notice_at = ? WHERE phone = ?", (_iso(self._now()), phone)
+            )
+            await self._db.commit()
+
+    async def end_handoff(self, protocol: str) -> bool:
+        async with self._lock:
+            cur = await self._db.execute(
+                "DELETE FROM handoffs WHERE protocol = ? AND expires_at > ?", (protocol, _iso(self._now()))
+            )
+            await self._db.commit()
+            return cur.rowcount > 0
+
+    async def session_thread(self, phone: str, timeout_hours: int) -> str:
+        now = self._now()
+        async with self._lock:
+            async with self._db.execute("SELECT n, last_seen FROM sessions WHERE phone = ?", (phone,)) as cur:
+                row = await cur.fetchone()
+            if row is None:
+                n = 1
+            elif now - _parse(row[1]) > dt.timedelta(hours=timeout_hours):
+                n = row[0] + 1
+            else:
+                n = row[0]
+            await self._db.execute(
+                "INSERT OR REPLACE INTO sessions (phone, n, last_seen) VALUES (?, ?, ?)", (phone, n, _iso(now))
+            )
+            await self._db.commit()
+            return f"{phone}:{n}"
+
+    async def hit_rate_limit(self, phone: str, limit: int = 30) -> bool:
+        now = self._now()
+        since = _iso(now - dt.timedelta(hours=1))
+        async with self._lock:
+            await self._db.execute("DELETE FROM rate_events WHERE phone = ? AND at <= ?", (phone, since))
+            async with self._db.execute("SELECT COUNT(*) FROM rate_events WHERE phone = ?", (phone,)) as cur:
+                count = (await cur.fetchone())[0]
+            await self._db.execute("INSERT INTO rate_events (phone, at) VALUES (?, ?)", (phone, _iso(now)))
+            await self._db.commit()
+            return count >= limit
+
+    async def once_per(self, key: str, minutes: int) -> bool:
+        """True (e registra) se `key` não foi marcado nos últimos `minutes` minutos."""
+        now = self._now()
+        async with self._lock:
+            async with self._db.execute("SELECT at FROM flags WHERE key = ?", (key,)) as cur:
+                row = await cur.fetchone()
+            if row is not None and now - _parse(row[0]) < dt.timedelta(minutes=minutes):
+                return False
+            await self._db.execute("INSERT OR REPLACE INTO flags (key, at) VALUES (?, ?)", (key, _iso(now)))
+            await self._db.commit()
+            return True
+
+    async def purge_older_than(self, days: int = 90) -> None:
+        cutoff = _iso(self._now() - dt.timedelta(days=days))
+        async with self._lock:
+            for table, column in (
+                ("seen_messages", "at"), ("sessions", "last_seen"), ("rate_events", "at"),
+                ("flags", "at"), ("tickets", "created_at"), ("handoffs", "expires_at"),
+            ):
+                await self._db.execute(f"DELETE FROM {table} WHERE {column} < ?", (cutoff,))
+            await self._db.commit()
