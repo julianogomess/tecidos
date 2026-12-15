@@ -22,10 +22,11 @@ async def test_identify_maps_product_filters():
     out = await create_identify_intent_node(llm)(
         {"messages": [HumanMessage("quero linho para cortinas até 60 reais na shopee")]}
     )
-    assert out == {
+    assert {k: v for k, v in out.items() if v is not None} == {
         "intent": "product_recommendation", "fabricType": "linho", "usage": "cortinas",
         "maxPrice": 60.0, "marketplace": "shopee",
     }
+    assert out["color"] is None and out["actionData"] is None  # turno anterior zerado
     assert "linho para cortinas" in llm.calls[0][1]
 
 
@@ -33,7 +34,7 @@ async def test_identify_llm_failure_sets_unknown():
     """Falha do LLM na identificação resulta em intenção 'unknown'."""
     llm = FakeLLM({IntentSchema: StructuredResult(success=False, error="boom user_id=1")})
     out = await create_identify_intent_node(llm)({"messages": [HumanMessage("oi")]})
-    assert out == {"intent": "unknown", "error": "Serviço de IA indisponível no momento"}
+    assert {k: v for k, v in out.items() if v is not None} == {"intent": "unknown", "error": "Serviço de IA indisponível no momento"}
 
 
 async def test_identify_exception_is_sanitized():
@@ -43,7 +44,7 @@ async def test_identify_exception_is_sanitized():
             raise RuntimeError("secret provider detail")
 
     out = await create_identify_intent_node(Boom())({"messages": [HumanMessage("oi")]})
-    assert out == {"intent": "unknown", "error": "Serviço de IA indisponível no momento"}
+    assert {k: v for k, v in out.items() if v is not None} == {"intent": "unknown", "error": "Serviço de IA indisponível no momento"}
 
 
 def test_system_prompt_lists_catalog_and_topics():

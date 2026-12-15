@@ -1,4 +1,5 @@
 import logging
+import uuid
 from pathlib import Path
 from typing import Annotated
 
@@ -19,6 +20,7 @@ REPORT_MISSING = "Relatório ainda não gerado. Rode: uv run python -m atendimen
 
 class ChatRequest(BaseModel):
     question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+    sessionId: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)] | None = None
 
 
 def create_app(graph=None, report_path: Path | None = None) -> FastAPI:
@@ -47,7 +49,12 @@ def create_app(graph=None, report_path: Path | None = None) -> FastAPI:
     @app.post("/chat")
     async def chat(body: ChatRequest):
         try:
-            result = await graph.ainvoke({"messages": [HumanMessage(body.question)]})
+            # sem sessionId, cada pergunta usa uma sessão nova (sem memória)
+            thread_id = f"chat:{body.sessionId or uuid.uuid4()}"
+            result = await graph.ainvoke(
+                {"messages": [HumanMessage(body.question)]},
+                {"configurable": {"thread_id": thread_id}},
+            )
             response = {k: v for k, v in result.items() if k != "messages"}
             response["messages"] = [
                 {"type": m.type, "content": m.content} for m in result.get("messages", [])

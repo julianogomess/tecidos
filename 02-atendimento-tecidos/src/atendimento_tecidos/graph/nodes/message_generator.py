@@ -1,9 +1,10 @@
 import logging
 
-from langchain_core.messages import AIMessage
+from langchain_core.messages import AIMessage, RemoveMessage
 
 from atendimento_tecidos.graph.state import GraphState
 from atendimento_tecidos.texts import GENERIC_ERROR_MESSAGE
+from atendimento_tecidos.utils.history import MAX_STORED_MESSAGES, recent_history
 from atendimento_tecidos.prompts.v1.message_generator import (
     MessageSchema,
     get_system_prompt,
@@ -24,10 +25,19 @@ def _scenario(state: GraphState) -> str:
     return f"{intent}_{'success' if state.get('actionSuccess') else 'error'}"
 
 
+def _reply(state: GraphState, text: str) -> dict:
+    """Acrescenta a resposta e remove o que passar das mensagens guardadas."""
+    messages = state.get("messages", [])
+    excess = len(messages) + 1 - MAX_STORED_MESSAGES
+    removed = [RemoveMessage(id=m.id) for m in messages[:excess] if m.id] if excess > 0 else []
+    return {"messages": [*removed, AIMessage(text)]}
+
+
 def create_message_generator_node(llm):
     async def message_generator(state: GraphState) -> dict:
         logger.info("💬 Generating response message...")
         try:
+            messages = state.get("messages", [])
             details = {
                 "customerName": state.get("customerName"),
                 "actionData": state.get("actionData"),
@@ -37,16 +47,21 @@ def create_message_generator_node(llm):
                 details["systemError"] = True
             result = await llm.generate_structured(
                 get_system_prompt(),
-                get_user_prompt_template({"scenario": _scenario(state), "details": details}),
+                get_user_prompt_template({
+                    "scenario": _scenario(state),
+                    "details": details,
+                    "question": messages[-1].text if messages else None,
+                    "history": recent_history(messages),
+                }),
                 MessageSchema,
             )
             if not result.success:
                 logger.info("⚠️  Message generation failed: %s", result.error)
-                return {"messages": [AIMessage("Desculpe, errei!")]}
+                return _reply(state, "Desculpe, errei!")
             logger.info("✅ Message generated: %s", result.data.message)
-            return {"messages": [AIMessage(result.data.message)]}
+            return _reply(state, result.data.message)
         except Exception as exc:  # noqa: BLE001
             logger.error("❌ Error in messageGenerator node: %s", exc)
-            return {"messages": [AIMessage(GENERIC_ERROR_MESSAGE)]}
+            return _reply(state, GENERIC_ERROR_MESSAGE)
 
     return message_generator

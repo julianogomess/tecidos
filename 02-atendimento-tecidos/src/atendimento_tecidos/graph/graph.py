@@ -27,7 +27,8 @@ def route_by_intent(
 
 
 def build_conversation_graph(
-    llm_client, catalog_service, faq_service, social_media_service, support_service
+    llm_client, catalog_service, faq_service, social_media_service, support_service,
+    checkpointer=None,
 ):
     workflow = (
         StateGraph(GraphState)
@@ -57,4 +58,4 @@ def build_conversation_graph(
         .add_edge("product_recommendation", "message")
         .add_edge("message", END)
     )
-    return workflow.compile()
+    return workflow.compile(checkpointer=checkpointer)

@@ -71,7 +71,7 @@ async def test_system_prompt_mentions_company_and_scenarios():
     assert "Tecidos Aurora" in system["role"]
     assert len(system["scenarios"]) == 10
     assert "system_error" in system["scenarios"]
-    assert "nunca peça só um dado isolado" in json.dumps(system, ensure_ascii=False)
+    assert "peça só o dado que falta" in json.dumps(system, ensure_ascii=False)
 
 
 async def test_message_fallback_on_llm_error():
@@ -96,8 +96,8 @@ async def test_message_exception_fallback_is_portuguese():
     assert out["messages"][-1].content == GENERIC_ERROR_MESSAGE
 
 
-def test_error_scenarios_ask_for_one_complete_message_and_no_hardcoded_topics():
-    """Cenários de erro pedem uma única mensagem completa, sem tópicos fixos no código."""
+def test_error_scenarios_give_example_and_list_faq_from_content():
+    """Cenários de erro trazem um exemplo concreto e a lista de FAQ vem do conteúdo."""
     from atendimento_tecidos.prompts.v1.message_generator import get_user_prompt_template
     from atendimento_tecidos.services.faq_service import FAQ
 
@@ -105,8 +105,8 @@ def test_error_scenarios_ask_for_one_complete_message_and_no_hardcoded_topics():
     user = json.loads(get_user_prompt_template({"scenario": "faq_error", "details": {}}))
     for key in ("human_support_error", "product_recommendation_error",
                 "social_media_error", "faq_error"):
-        assert "única mensagem" in system["scenarios"][key], key
-        assert "única mensagem" in user["examples"][key], key
+        assert "exemplo" in system["scenarios"][key], key
+        assert "exemplo" in user["examples"][key], key
     assert "Sou a Carla e meu pedido não chegou" in user["examples"]["human_support_error"]
     assert "system_error" in user["examples"]
     for item in FAQ:

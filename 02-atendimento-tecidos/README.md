@@ -1,6 +1,6 @@
 # Tecidos Aurora - Atendimento
 
-Demo de um chat de atendimento para a loja fictícia **Tecidos Aurora**, feita com LangGraph e FastAPI. O cliente manda uma pergunta em texto livre; um modelo (via OpenRouter) identifica a intenção e o grafo encaminha para um dos 4 atendimentos. Os dados da loja (catálogo, FAQ, redes) ficam em arquivos JSON (veja "Conteúdo da loja"); não há integração real com marketplaces, CRM ou WhatsApp. Cada `POST /chat` é independente (sem memória entre mensagens).
+Demo de um chat de atendimento para a loja fictícia **Tecidos Aurora**, feita com LangGraph e FastAPI. O cliente manda uma pergunta em texto livre; um modelo (via OpenRouter) identifica a intenção e o grafo encaminha para um dos 4 atendimentos. Os dados da loja (catálogo, FAQ, redes) ficam em arquivos JSON (veja "Conteúdo da loja"); não há integração real com marketplaces, CRM ou WhatsApp. A conversa tem memória por sessão: `POST /chat` aceita um `sessionId` opcional; com o mesmo `sessionId`, o atendimento lembra as mensagens anteriores (as 20 mais recentes ficam guardadas e as 10 últimas vão para os prompts). Sem `sessionId`, cada pergunta é independente.
 
 ## Fluxo
 
@@ -34,7 +34,7 @@ Perguntas com "metro" são desambiguadas no prompt: "Vocês vendem por metro? Qu
 - Falha do provedor de IA ao identificar a intenção: o erro bruto vai só para o log; a resposta traz `error: "Serviço de IA indisponível no momento"` e o cenário `system_error` (pedido de desculpas, tentar de novo em instantes e o menu).
 - Falha ao gerar a mensagem: `"Desculpe, errei!"`.
 - Exceção no grafo ou na geração da mensagem (HTTP 500 / mensagem de contingência): `"Desculpe, ocorreu um erro ao processar sua mensagem. Tente novamente em instantes."` (constante `GENERIC_ERROR_MESSAGE` em `texts.py`).
-- Como cada `POST /chat` é independente, as mensagens de erro pedem ao cliente que envie tudo numa única mensagem completa, com um exemplo.
+- Nas mensagens de erro, o atendimento pede só o dado que falta, com um exemplo. A cada mensagem nova, a intenção e os filtros do turno anterior são zerados; o modelo usa o histórico para manter o que continua valendo (ex.: "quero linho" seguido de "até 50 reais").
 
 ## Conteúdo da loja
 
