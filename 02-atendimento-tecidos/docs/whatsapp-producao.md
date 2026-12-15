@@ -80,7 +80,7 @@ Os funcionários recebem o aviso de chamado por um **modelo de mensagem** aprova
 
 1. Copie a pasta `src/atendimento_tecidos/content_default/` para `conteudo/` (na raiz de `02-atendimento-tecidos/`).
 2. Edite os 4 arquivos (o formato de cada campo está no README, seção "Conteúdo da loja"):
-   - `loja.json`: nome, horário, link e número do WhatsApp da loja e o e-mail para assuntos de privacidade (aparece na página `/privacidade`).
+   - `loja.json`: nome, horário, link e número do WhatsApp da loja e, se quiser, o e-mail para assuntos de privacidade (aparece na página `/privacidade`; sem ele, a página indica o WhatsApp).
    - `catalogo.json`: produtos com links reais do Mercado Livre e da Shopee.
    - `faq.json` e `redes.json`.
 3. Valide:

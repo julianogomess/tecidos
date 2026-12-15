@@ -1,9 +1,12 @@
 import datetime as dt
+import json
+import shutil
 
 import pytest
 from fastapi.testclient import TestClient
 
 from atendimento_tecidos.config import Settings, load_settings
+from atendimento_tecidos.content import DEFAULT_CONTENT_DIR, get_content
 from atendimento_tecidos.server import create_app
 from atendimento_tecidos.storage import Store
 
@@ -68,6 +71,26 @@ def test_privacy_page_uses_store_name_and_email():
     assert "Tecidos Aurora" in html
     assert "privacidade@tecidosaurora.com.br" in html
     assert "90 dias" in html
+    assert "{{" not in html
+
+
+def test_privacy_page_without_email_uses_whatsapp(tmp_path, monkeypatch):
+    """Sem emailPrivacidade, /privacidade indica o WhatsApp da loja como contato."""
+    d = tmp_path / "conteudo"
+    shutil.copytree(DEFAULT_CONTENT_DIR, d)
+    loja = json.loads((d / "loja.json").read_text(encoding="utf-8"))
+    loja["emailPrivacidade"] = ""
+    (d / "loja.json").write_text(json.dumps(loja, ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setenv("CONTENT_DIR", str(d))
+    get_content.cache_clear()
+    try:
+        html = TestClient(create_app(graph=object())).get("/privacidade").text
+    finally:
+        monkeypatch.delenv("CONTENT_DIR")
+        get_content.cache_clear()
+    assert "mailto:" not in html
+    assert loja["whatsappLink"] in html
+    assert loja["whatsappExibicao"] in html
     assert "{{" not in html
 
 

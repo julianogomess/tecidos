@@ -90,9 +90,14 @@ def _privacy_html() -> str:
 
     store = get_content().store
     page = PRIVACY_PATH.read_text(encoding="utf-8")
-    return page.replace("{{NOME}}", html.escape(store["nome"])).replace(
-        "{{EMAIL}}", html.escape(store["emailPrivacidade"])
-    )
+    email = store["emailPrivacidade"]
+    if email:
+        safe = html.escape(email)
+        contact = f'escrevendo para <a href="mailto:{safe}">{safe}</a>'
+    else:
+        link, shown = html.escape(store["whatsappLink"]), html.escape(store["whatsappExibicao"])
+        contact = f'pelo WhatsApp da loja, <a href="{link}">{shown}</a>'
+    return page.replace("{{NOME}}", html.escape(store["nome"])).replace("{{CONTATO}}", contact)
 
 
 def create_app(
