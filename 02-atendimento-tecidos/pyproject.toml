@@ -12,6 +12,9 @@ dependencies = [
     "pydantic",
     "python-dotenv",
     "truststore>=0.10.5",
+    "aiosqlite>=0.22.1",
+    "langgraph-checkpoint-sqlite>=3.2.0",
+    "httpx>=0.29.0",
 ]
 
 [dependency-groups]

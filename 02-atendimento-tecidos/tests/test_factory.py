@@ -11,7 +11,7 @@ def _spy(monkeypatch):
     monkeypatch.setattr(
         factory,
         "build_conversation_graph",
-        lambda llm, *services: seen.append(services) or object(),
+        lambda llm, *services, **kwargs: seen.append(services) or object(),
     )
     return seen
 

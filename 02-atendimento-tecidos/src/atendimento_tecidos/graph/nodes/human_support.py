@@ -15,14 +15,19 @@ REQUIRED_FIELDS = [
 def create_human_support_node(service):
     async def human_support(state: GraphState) -> dict:
         logger.info("🎧 Opening human support ticket...")
-        errors = missing_required_fields(state, REQUIRED_FIELDS)
+        saved = (state.get("customerProfile") or {}).get("name")
+        name = next(
+            (n.strip() for n in (state.get("customerName"), saved, state.get("profileName")) if n and n.strip()),
+            "",
+        )
+        errors = missing_required_fields({**state, "customerName": name}, REQUIRED_FIELDS)
         if errors:
             message = ", ".join(errors)
             logger.info("⚠️  Validation failed: %s", message)
             return {"actionSuccess": False, "actionError": message}
         try:
-            ticket = service.open_ticket(
-                state["customerName"].strip(), state["subject"].strip()
+            ticket = await service.open_ticket(
+                name, state["subject"].strip(), state.get("customerPhone")
             )
             logger.info("✅ Ticket opened")
             return {"actionSuccess": True, "actionData": ticket}

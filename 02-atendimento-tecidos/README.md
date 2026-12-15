@@ -1,6 +1,6 @@
 # Tecidos Aurora - Atendimento
 
-Demo de um chat de atendimento para a loja fictícia **Tecidos Aurora**, feita com LangGraph e FastAPI. O cliente manda uma pergunta em texto livre; um modelo (via OpenRouter) identifica a intenção e o grafo encaminha para um dos 4 atendimentos. Todos os dados (catálogo, FAQ, redes, atendentes) ficam fixos no código; não há integração real com marketplaces, CRM ou WhatsApp. Cada `POST /chat` é independente (sem memória entre mensagens).
+Demo de um chat de atendimento para a loja fictícia **Tecidos Aurora**, feita com LangGraph e FastAPI. O cliente manda uma pergunta em texto livre; um modelo (via OpenRouter) identifica a intenção e o grafo encaminha para um dos 4 atendimentos. Os dados da loja (catálogo, FAQ, redes) ficam em arquivos JSON (veja "Conteúdo da loja"); não há integração real com marketplaces, CRM ou WhatsApp. A conversa tem memória por sessão: `POST /chat` aceita um `sessionId` opcional; com o mesmo `sessionId`, o atendimento lembra as mensagens anteriores (as 20 mais recentes ficam guardadas e as 10 últimas vão para os prompts). Sem `sessionId`, cada pergunta é independente.
 
 ## Fluxo
 
@@ -34,18 +34,27 @@ Perguntas com "metro" são desambiguadas no prompt: "Vocês vendem por metro? Qu
 - Falha do provedor de IA ao identificar a intenção: o erro bruto vai só para o log; a resposta traz `error: "Serviço de IA indisponível no momento"` e o cenário `system_error` (pedido de desculpas, tentar de novo em instantes e o menu).
 - Falha ao gerar a mensagem: `"Desculpe, errei!"`.
 - Exceção no grafo ou na geração da mensagem (HTTP 500 / mensagem de contingência): `"Desculpe, ocorreu um erro ao processar sua mensagem. Tente novamente em instantes."` (constante `GENERIC_ERROR_MESSAGE` em `texts.py`).
-- Como cada `POST /chat` é independente, as mensagens de erro pedem ao cliente que envie tudo numa única mensagem completa, com um exemplo.
+- Nas mensagens de erro, o atendimento pede só o dado que falta, com um exemplo. A cada mensagem nova, a intenção e os filtros do turno anterior são zerados; o modelo usa o histórico para manter o que continua valendo (ex.: "quero linho" seguido de "até 50 reais").
 
-## Onde ficam os dados
+## Conteúdo da loja
 
-Para mudar o conteúdo, edite as constantes em `src/atendimento_tecidos/services/`:
+Os dados da loja ficam em 4 arquivos JSON. Sem configuração, o app usa a loja fictícia de `src/atendimento_tecidos/content_default/`. Para usar os dados reais:
 
-- `catalog_service.py`: `PRODUCTS` (produtos, preços, marketplace, links)
-- `faq_service.py`: `FAQ` (perguntas e respostas)
-- `social_media_service.py`: `SOCIAL_MEDIA` (redes e links)
-- `support_service.py`: `ATTENDANTS`, `BUSINESS_HOURS`, `SUPPORT_WHATSAPP`
+1. Copie a pasta `src/atendimento_tecidos/content_default/` para `conteudo/` (na raiz do projeto; ela é ignorada pelo git).
+2. Edite os arquivos:
+   - `loja.json`: `nome`, `horario` (texto livre, ex.: "segunda a sexta, das 8h às 18h"), `whatsappLink` (ex.: `https://wa.me/5511999999999`), `whatsappExibicao` (ex.: `(11) 99999-9999`) e `emailPrivacidade`.
+   - `catalogo.json`: lista de produtos com `id` (número único), `name`, `fabricType` (ex.: `linho`), `color`, `usages` (lista, ex.: `["cortinas", "decoração"]`), `pricePerMeter` (número, ex.: `49.9`), `marketplace` (`mercado_livre` ou `shopee`) e `url`.
+   - `faq.json`: lista com `id` (único, sem espaços, ex.: `frete`), `question` e `answer`.
+   - `redes.json`: lista com `network` (minúsculas, ex.: `instagram`), `handle`, `url` e `description`. O item `whatsapp` só precisa de `network` e `description`: o link e o número vêm de `loja.json`.
+3. Valide:
 
-O nome da loja está em `src/atendimento_tecidos/company.py`. Os prompts ficam em `src/atendimento_tecidos/prompts/v1/`.
+   ```bash
+   uv run python -m atendimento_tecidos.content validar conteudo
+   ```
+
+4. Aponte o app para a pasta com a variável `CONTENT_DIR=conteudo`. O conteúdo é lido ao iniciar: depois de editar, reinicie o servidor. Conteúdo inválido impede o servidor de subir e mostra a lista de problemas.
+
+O nome da loja vem de `loja.json`; os prompts ficam em `src/atendimento_tecidos/prompts/v1/`.
 
 ## Pré-requisitos
 
@@ -62,7 +71,9 @@ Modelos usados (pagos e baratos, com fallback nesta ordem, definidos em `config.
 uv run python -m atendimento_tecidos.main
 ```
 
-O servidor sobe em `http://localhost:3000`. Uma pergunta vazia (ou só espaços) retorna 422.
+O servidor sobe em `http://localhost:3000` (ou na porta de `PORT`). Sempre existem `GET /health` (`{"status": "ok"}`) e `GET /privacidade` (política de privacidade com nome e e-mail de `loja.json`).
+
+A página de demonstração e o `/chat` só existem com `ENABLE_DEMO=true` no `.env` (em produção ficam desligados). Com a demo ligada, uma pergunta vazia (ou só espaços) retorna 422.
 
 curl:
 
@@ -83,6 +94,30 @@ Invoke-RestMethod -Uri http://localhost:3000/chat -Method Post `
 
 A resposta traz `intent`, `actionSuccess`, `actionData` e a lista `messages`; a última mensagem (`type: "ai"`) é o texto para o cliente.
 
+## WhatsApp
+
+Com as variáveis `WHATSAPP_*` preenchidas (veja `.env.example`), o servidor expõe `/webhook` para a WhatsApp Cloud API da Meta:
+
+- `GET /webhook`: verificação da Meta (devolve `hub.challenge` quando `hub.verify_token` bate com `WHATSAPP_VERIFY_TOKEN`).
+- `POST /webhook`: confere a assinatura `X-Hub-Signature-256` com `WHATSAPP_APP_SECRET`, responde 200 na hora e processa em segundo plano.
+
+Cada mensagem passa por: deduplicação (a Meta reenvia) → limite de mensagens por hora → texto fixo para áudio/imagem → grafo com memória (sessão por telefone, renovada após `SESSION_TIMEOUT_HOURS` sem mensagens) → resposta no formato do WhatsApp, dividida se passar de 4096 caracteres. Mensagens do mesmo cliente são processadas uma de cada vez. Os logs mostram só os 4 últimos dígitos do telefone e nunca o texto das mensagens.
+
+### Memória: resumo e perfil da cliente
+
+- **Resumo de conversas longas:** quando uma sessão passa de 12 mensagens guardadas, as mais antigas são resumidas pelo modelo (nome, interesses, pendências e contexto) e só as 4 mais recentes ficam; o resumo vai para os prompts e é juntado ao anterior no próximo resumo. Ele roda depois de a resposta ser enviada, então a cliente não espera por ele; se falhar, a conversa segue intacta.
+- **Perfil da cliente (entre sessões):** por telefone, guarda nome, os últimos 5 interesses de busca, as observações do último resumo e os 3 protocolos mais recentes. É atualizado a cada mensagem sem chamar o modelo e carregado em toda mensagem, inclusive numa sessão nova, para personalizar o atendimento ("Oi, Ana! Ainda procurando linho para as cortinas?"). No chamado, o nome segue a ordem: o que a cliente disse → nome do perfil → nome do WhatsApp.
+- Perfis sem atualização há mais de 90 dias são apagados; a página `/privacidade` descreve o perfil.
+
+### Chamados, aviso à equipe e handoff
+
+- Quando o cliente pede um atendente, o chamado é aberto (sem nome na mensagem, usa o nome do perfil do WhatsApp) e o atendente da vez (rodízio sobre `EQUIPE_JSON`) recebe o template `novo_chamado` com protocolo, nome, assunto e o link `https://wa.me/<cliente>`. Se o aviso falhar, o cliente ainda recebe a confirmação e o erro vai para o log.
+- Enquanto o chamado está aberto (até `HANDOFF_HOURS`, padrão 24h), o bot não conduz a conversa daquele cliente: responde só que o chamado está com o atendente, no máximo uma vez a cada 30 minutos.
+- O atendente encerra respondendo ao número da loja: `#fim AUR-000123`. Qualquer outra mensagem da equipe recebe essa instrução; a equipe nunca passa pelo atendimento automático.
+- Os telefones do cliente e do atendente nunca vão para o prompt do modelo.
+
+Banco e memória ficam em `STORAGE_DIR` (`app.db` e `checkpoints.db`; padrão `var/`, fora do git).
+
 ## Testes
 
 ```bash
@@ -93,7 +128,7 @@ uv run pytest -m e2e -s       # e2e com o OpenRouter de verdade (um por atendime
 
 ## Página de demonstração
 
-Com o servidor rodando, abra `http://localhost:3000/`. A página tem duas seções:
+Com `ENABLE_DEMO=true` e o servidor rodando, abra `http://localhost:3000/`. A página tem duas seções:
 
 - **Demo ao vivo**: chat com perguntas sugeridas e, ao lado de cada resposta, o painel "Por dentro" (intenção, caminho no grafo, dados extraídos, resultado da ação com produtos/protocolo/FAQ/redes e tempo de resposta).
 - **Testes**: resumo do último relatório do pytest, testes por área, cenários com o modelo real e o botão "Rodar cenários ao vivo" (roda os cenários de `/api/scenarios` contra `/chat` e confere as verificações no navegador).
@@ -108,6 +143,19 @@ uv run python -m atendimento_tecidos.report -m "not e2e" # só unitários
 O relatório fica em `reports/test-report.json` (fora do git).
 
 Sem cota no OpenRouter, abra `http://localhost:3000/?mock=1`: o chat e os cenários ao vivo usam respostas simuladas, montadas com os dados da loja, e a página mostra o aviso "Modo demonstração (respostas simuladas)".
+
+## Produção
+
+O passo a passo completo (Meta, template, equipe, conteúdo, ngrok, Railway, número real e roteiro de testes) está em [docs/whatsapp-producao.md](docs/whatsapp-producao.md).
+
+Imagem Docker (porta 8080, dados em `/data`):
+
+```bash
+docker build -t atendimento-tecidos .
+docker run -p 8080:8080 --env-file .env -v tecidos-data:/data atendimento-tecidos
+```
+
+Dados com mais de 90 dias são apagados ao iniciar e uma vez por dia.
 
 ## LangGraph Studio / dev server
 

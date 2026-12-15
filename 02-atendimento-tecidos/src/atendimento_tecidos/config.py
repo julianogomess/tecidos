@@ -1,4 +1,6 @@
+import json
 import os
+import re
 import warnings
 from dataclasses import dataclass, field
 
@@ -39,4 +41,103 @@ def load_config() -> Config:
         ],
         provider={"sort": {"by": "throughput", "partition": "none"}},
         temperature=0.7,
+    )
+
+
+DEFAULT_STAFF: list[dict] = [
+    {"nome": "Mariana Souza", "telefone": None},
+    {"nome": "Carlos Lima", "telefone": None},
+    {"nome": "Fernanda Alves", "telefone": None},
+]
+_STAFF_PHONE = re.compile(r"^55\d{10,11}$")
+_STAFF_EXAMPLE = '[{"nome": "Mariana", "telefone": "5511988887777"}]'
+
+
+def load_staff() -> list[dict]:
+    """Equipe de atendimento a partir de EQUIPE_JSON; sem ela, a equipe fictícia (sem telefones)."""
+    raw = os.environ.get("EQUIPE_JSON", "").strip()
+    if not raw:
+        return [dict(m) for m in DEFAULT_STAFF]
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"EQUIPE_JSON não é um JSON válido ({exc}). Exemplo: {_STAFF_EXAMPLE}") from exc
+    if not isinstance(data, list) or not data:
+        raise ValueError(f"EQUIPE_JSON deve ser uma lista com pelo menos uma pessoa. Exemplo: {_STAFF_EXAMPLE}")
+    staff = []
+    for i, member in enumerate(data, start=1):
+        name = member.get("nome") if isinstance(member, dict) else None
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError(f"EQUIPE_JSON, pessoa {i}: falta nome. Exemplo: {_STAFF_EXAMPLE}")
+        phone = member.get("telefone")
+        if not isinstance(phone, str) or not _STAFF_PHONE.fullmatch(phone):
+            raise ValueError(
+                f"EQUIPE_JSON, {name}: telefone {phone!r} inválido; use 55 + DDD + número, "
+                "só dígitos (ex.: 5511988887777)"
+            )
+        staff.append({"nome": name.strip(), "telefone": phone})
+    return staff
+
+
+@dataclass(frozen=True)
+class WhatsAppConfig:
+    token: str
+    phone_number_id: str
+    app_secret: str
+    verify_token: str
+    api_version: str = "v23.0"
+    template_lang: str = "pt_BR"
+
+
+def load_whatsapp_config() -> WhatsAppConfig | None:
+    """Configuração da WhatsApp Cloud API; None se nada estiver configurado."""
+    load_dotenv()
+    values = {
+        "token": os.environ.get("WHATSAPP_TOKEN", "").strip(),
+        "phone_number_id": os.environ.get("WHATSAPP_PHONE_NUMBER_ID", "").strip(),
+        "app_secret": os.environ.get("WHATSAPP_APP_SECRET", "").strip(),
+        "verify_token": os.environ.get("WHATSAPP_VERIFY_TOKEN", "").strip(),
+    }
+    if not any(values.values()):
+        return None
+    missing = [f"WHATSAPP_{k.upper()}" for k, v in values.items() if not v]
+    if missing:
+        raise ValueError(f"Configuração do WhatsApp incompleta; falta: {', '.join(missing)}")
+    return WhatsAppConfig(
+        **values,
+        api_version=os.environ.get("WHATSAPP_API_VERSION", "v23.0").strip() or "v23.0",
+        template_lang=os.environ.get("WHATSAPP_TEMPLATE_LANG", "pt_BR").strip() or "pt_BR",
+    )
+
+
+@dataclass(frozen=True)
+class Settings:
+    session_timeout_hours: int = 12
+    handoff_hours: int = 24
+    rate_limit_per_hour: int = 30
+    storage_dir: str = "var"
+    enable_demo: bool = False
+
+
+def _int_env(name: str, default: int) -> int:
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return default
+    try:
+        value = int(raw)
+    except ValueError as exc:
+        raise ValueError(f"{name} deve ser um número inteiro (recebi {raw!r})") from exc
+    if value <= 0:
+        raise ValueError(f"{name} deve ser maior que zero")
+    return value
+
+
+def load_settings() -> Settings:
+    load_dotenv()
+    return Settings(
+        session_timeout_hours=_int_env("SESSION_TIMEOUT_HOURS", 12),
+        handoff_hours=_int_env("HANDOFF_HOURS", 24),
+        rate_limit_per_hour=_int_env("RATE_LIMIT_PER_HOUR", 30),
+        storage_dir=os.environ.get("STORAGE_DIR", "").strip() or "var",
+        enable_demo=os.environ.get("ENABLE_DEMO", "").strip().lower() in ("true", "1", "sim"),
     )

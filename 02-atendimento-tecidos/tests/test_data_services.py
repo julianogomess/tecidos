@@ -97,10 +97,10 @@ def test_social_unknown_raises():
         SocialMediaService().get_links("orkut")
 
 
-def test_open_ticket_sequential_protocol_and_round_robin():
+async def test_open_ticket_sequential_protocol_and_round_robin():
     """Tickets recebem protocolos sequenciais e atendentes em rodízio."""
     svc = SupportService()
-    tickets = [svc.open_ticket("Ana", "Pedido") for _ in range(len(ATTENDANTS) + 1)]
+    tickets = [await svc.open_ticket("Ana", "Pedido") for _ in range(len(ATTENDANTS) + 1)]
     assert tickets[0]["protocol"] == "AUR-000001"
     assert tickets[1]["protocol"] == "AUR-000002"
     assert re.fullmatch(r"AUR-\d{6}", tickets[-1]["protocol"])
@@ -110,7 +110,7 @@ def test_open_ticket_sequential_protocol_and_round_robin():
     assert tickets[0]["businessHours"] == BUSINESS_HOURS
     assert tickets[0]["whatsapp"].startswith("https://wa.me/")
     assert tickets[0]["createdAt"].endswith("Z")
-    assert SupportService().open_ticket("B", "C")["protocol"] == "AUR-000001"
+    assert (await SupportService().open_ticket("B", "C"))["protocol"] == "AUR-000001"
 
 
 def test_search_fabric_type_matches_product_name():

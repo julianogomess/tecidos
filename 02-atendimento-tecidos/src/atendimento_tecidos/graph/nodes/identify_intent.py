@@ -2,6 +2,7 @@ import logging
 
 from atendimento_tecidos.graph.state import GraphState
 from atendimento_tecidos.texts import AI_UNAVAILABLE_MESSAGE
+from atendimento_tecidos.utils.history import recent_history
 from atendimento_tecidos.prompts.v1.identify_intent import (
     IntentSchema,
     get_system_prompt,
@@ -10,25 +11,41 @@ from atendimento_tecidos.prompts.v1.identify_intent import (
 
 logger = logging.getLogger(__name__)
 
+# Campos que valem só para o turno atual: zerados a cada mensagem nova.
+TURN_FIELDS: tuple[str, ...] = (
+    "intent", "customerName", "subject", "faqTopic", "socialNetwork", "fabricType", "color",
+    "usage", "maxPrice", "marketplace", "actionSuccess", "actionError", "actionData", "error",
+)
+
+
+def _reset(**values) -> dict:
+    return {**{field: None for field in TURN_FIELDS}, **values}
+
 
 def create_identify_intent_node(llm):
     async def identify_intent(state: GraphState) -> dict:
         logger.info("🔍 Identifying intent...")
         try:
-            question = state["messages"][-1].text
+            messages = state["messages"]
+            question = messages[-1].text
             result = await llm.generate_structured(
                 get_system_prompt(),
-                get_user_prompt_template(question),
+                get_user_prompt_template(
+                    question,
+                    recent_history(messages),
+                    state.get("customerProfile"),
+                    state.get("conversationSummary"),
+                ),
                 IntentSchema,
             )
             if not result.success:
                 logger.warning("⚠️  Intent identification failed: %s", result.error)
-                return {"intent": "unknown", "error": AI_UNAVAILABLE_MESSAGE}
+                return _reset(intent="unknown", error=AI_UNAVAILABLE_MESSAGE)
             intent_data = result.data.model_dump(exclude_none=True)
             logger.info("✅ Intent identified: %s", intent_data.get("intent"))
-            return intent_data
+            return _reset(**intent_data)
         except Exception as exc:  # noqa: BLE001
             logger.exception("❌ Error in identifyIntent node: %s", exc)
-            return {"intent": "unknown", "error": AI_UNAVAILABLE_MESSAGE}
+            return _reset(intent="unknown", error=AI_UNAVAILABLE_MESSAGE)
 
     return identify_intent

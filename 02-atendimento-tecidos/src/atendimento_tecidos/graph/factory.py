@@ -7,13 +7,15 @@ from atendimento_tecidos.services.social_media_service import SocialMediaService
 from atendimento_tecidos.services.support_service import SupportService
 
 
-def _new_services() -> tuple:
-    return CatalogService(), FaqService(), SocialMediaService(), SupportService()
+def _new_services(store=None, staff: list[dict] | None = None) -> tuple:
+    return CatalogService(), FaqService(), SocialMediaService(), SupportService(store=store, staff=staff)
 
 
-def build_graph():
+def build_graph(checkpointer=None, store=None, staff: list[dict] | None = None):
     llm_client = OpenRouterService(load_config())
-    return build_conversation_graph(llm_client, *_new_services())
+    return build_conversation_graph(
+        llm_client, *_new_services(store, staff), checkpointer=checkpointer
+    )
 
 
 _shared_services: tuple | None = None
