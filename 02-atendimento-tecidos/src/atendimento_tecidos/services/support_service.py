@@ -1,10 +1,11 @@
 import datetime as dt
 
+from atendimento_tecidos.content import get_content
 from atendimento_tecidos.utils.dates import to_js_iso
 
 ATTENDANTS: list[str] = ["Mariana Souza", "Carlos Lima", "Fernanda Alves"]
-BUSINESS_HOURS = "segunda a sexta, das 8h às 18h; sábado, das 8h às 12h"
-SUPPORT_WHATSAPP = "https://wa.me/5511999999999"  # fonte única; SOCIAL_MEDIA reutiliza
+BUSINESS_HOURS: str = get_content().store["horario"]
+SUPPORT_WHATSAPP: str = get_content().store["whatsappLink"]  # fonte única; SOCIAL_MEDIA reutiliza
 
 
 class SupportService:

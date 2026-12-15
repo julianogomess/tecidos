@@ -1,6 +1,6 @@
 # Tecidos Aurora - Atendimento
 
-Demo de um chat de atendimento para a loja fictícia **Tecidos Aurora**, feita com LangGraph e FastAPI. O cliente manda uma pergunta em texto livre; um modelo (via OpenRouter) identifica a intenção e o grafo encaminha para um dos 4 atendimentos. Todos os dados (catálogo, FAQ, redes, atendentes) ficam fixos no código; não há integração real com marketplaces, CRM ou WhatsApp. Cada `POST /chat` é independente (sem memória entre mensagens).
+Demo de um chat de atendimento para a loja fictícia **Tecidos Aurora**, feita com LangGraph e FastAPI. O cliente manda uma pergunta em texto livre; um modelo (via OpenRouter) identifica a intenção e o grafo encaminha para um dos 4 atendimentos. Os dados da loja (catálogo, FAQ, redes) ficam em arquivos JSON (veja "Conteúdo da loja"); não há integração real com marketplaces, CRM ou WhatsApp. Cada `POST /chat` é independente (sem memória entre mensagens).
 
 ## Fluxo
 
@@ -36,16 +36,25 @@ Perguntas com "metro" são desambiguadas no prompt: "Vocês vendem por metro? Qu
 - Exceção no grafo ou na geração da mensagem (HTTP 500 / mensagem de contingência): `"Desculpe, ocorreu um erro ao processar sua mensagem. Tente novamente em instantes."` (constante `GENERIC_ERROR_MESSAGE` em `texts.py`).
 - Como cada `POST /chat` é independente, as mensagens de erro pedem ao cliente que envie tudo numa única mensagem completa, com um exemplo.
 
-## Onde ficam os dados
+## Conteúdo da loja
 
-Para mudar o conteúdo, edite as constantes em `src/atendimento_tecidos/services/`:
+Os dados da loja ficam em 4 arquivos JSON. Sem configuração, o app usa a loja fictícia de `src/atendimento_tecidos/content_default/`. Para usar os dados reais:
 
-- `catalog_service.py`: `PRODUCTS` (produtos, preços, marketplace, links)
-- `faq_service.py`: `FAQ` (perguntas e respostas)
-- `social_media_service.py`: `SOCIAL_MEDIA` (redes e links)
-- `support_service.py`: `ATTENDANTS`, `BUSINESS_HOURS`, `SUPPORT_WHATSAPP`
+1. Copie a pasta `src/atendimento_tecidos/content_default/` para `conteudo/` (na raiz do projeto; ela é ignorada pelo git).
+2. Edite os arquivos:
+   - `loja.json`: `nome`, `horario` (texto livre, ex.: "segunda a sexta, das 8h às 18h"), `whatsappLink` (ex.: `https://wa.me/5511999999999`), `whatsappExibicao` (ex.: `(11) 99999-9999`) e `emailPrivacidade`.
+   - `catalogo.json`: lista de produtos com `id` (número único), `name`, `fabricType` (ex.: `linho`), `color`, `usages` (lista, ex.: `["cortinas", "decoração"]`), `pricePerMeter` (número, ex.: `49.9`), `marketplace` (`mercado_livre` ou `shopee`) e `url`.
+   - `faq.json`: lista com `id` (único, sem espaços, ex.: `frete`), `question` e `answer`.
+   - `redes.json`: lista com `network` (minúsculas, ex.: `instagram`), `handle`, `url` e `description`. O item `whatsapp` só precisa de `network` e `description`: o link e o número vêm de `loja.json`.
+3. Valide:
 
-O nome da loja está em `src/atendimento_tecidos/company.py`. Os prompts ficam em `src/atendimento_tecidos/prompts/v1/`.
+   ```bash
+   uv run python -m atendimento_tecidos.content validar conteudo
+   ```
+
+4. Aponte o app para a pasta com a variável `CONTENT_DIR=conteudo`. O conteúdo é lido ao iniciar: depois de editar, reinicie o servidor. Conteúdo inválido impede o servidor de subir e mostra a lista de problemas.
+
+O nome da loja vem de `loja.json`; os prompts ficam em `src/atendimento_tecidos/prompts/v1/`.
 
 ## Pré-requisitos
 
