@@ -20,7 +20,7 @@ export default defineRailway(() => {
   // banco SQLite: chamados, sessões, memória das conversas e anotações da página de testes
   const data = volume("atendimento-dados", { sizeMB: 1024 });
 
-  const atendimento = service("atendimento", {
+  const atendimento = service("tecidos", {
     source: github("julianogomess/tecidos", { branch: "main", rootDirectory: APP_DIR }),
     build: {
       builder: "DOCKERFILE",
