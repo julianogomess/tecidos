@@ -351,3 +351,36 @@ async def test_profile_failure_does_not_block_reply(store):
     handler, whatsapp = _handler(BrokenProfileStore(store))
     await handler.handle(_text("oi"))
     assert whatsapp.texts == [(CUSTOMER, REPLY)]
+
+
+async def test_three_quick_messages_never_overlap(store):
+    """Três mensagens rápidas do mesmo cliente: a terceira, chegando durante a segunda, espera a vez."""
+    events: list[str] = []
+    release = {t: asyncio.Event() for t in ("1", "2", "3")}
+    started = {t: asyncio.Event() for t in ("1", "2", "3")}
+
+    class ControlledGraph:
+        async def ainvoke(self, state, config):
+            text = state["messages"][0].content
+            events.append(f"start {text}")
+            started[text].set()
+            await release[text].wait()
+            events.append(f"end {text}")
+            return {"messages": [AIMessage(f"resposta {text}")]}
+
+    handler, whatsapp = _handler(store, graph=ControlledGraph())
+    t1 = asyncio.create_task(handler.handle(_text("1", "w1")))
+    await started["1"].wait()
+    t2 = asyncio.create_task(handler.handle(_text("2", "w2")))
+    await asyncio.sleep(0.05)  # a 2 está na fila da trava
+    release["1"].set()
+    await started["2"].wait()  # a 1 terminou; a 2 está rodando
+    t3 = asyncio.create_task(handler.handle(_text("3", "w3")))
+    await asyncio.sleep(0.05)
+    assert "start 3" not in events, events  # a 3 não pode começar enquanto a 2 roda
+    release["2"].set()
+    release["3"].set()
+    await asyncio.gather(t1, t2, t3)
+    assert events == ["start 1", "end 1", "start 2", "end 2", "start 3", "end 3"]
+    assert [t for _, t in whatsapp.texts] == ["resposta 1", "resposta 2", "resposta 3"]
+    assert handler._locks == {}

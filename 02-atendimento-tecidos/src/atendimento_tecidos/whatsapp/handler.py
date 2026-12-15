@@ -35,7 +35,8 @@ class MessageHandler:
         self._staff = staff
         self._settings = settings
         self._summarizer = summarizer
-        self._locks: dict[str, asyncio.Lock] = {}
+        # trava por telefone + quantas mensagens a usam (rodando ou na fila); some quando chega a 0
+        self._locks: dict[str, tuple[asyncio.Lock, int]] = {}
 
     async def _send(self, to: str, text: str) -> None:
         for part in to_whatsapp(text):
@@ -46,13 +47,17 @@ class MessageHandler:
         if not await self._store.mark_message_seen(msg.id):
             logger.info("🔁 Duplicate message from %s ignored", who)
             return
-        lock = self._locks.setdefault(msg.wa_id, asyncio.Lock())
+        lock, users = self._locks.get(msg.wa_id, (asyncio.Lock(), 0))
+        self._locks[msg.wa_id] = (lock, users + 1)
         try:
             async with lock:
                 await self._process(msg, who)
         finally:
-            if not lock.locked() and self._locks.get(msg.wa_id) is lock:
+            lock, users = self._locks[msg.wa_id]
+            if users <= 1:
                 del self._locks[msg.wa_id]
+            else:
+                self._locks[msg.wa_id] = (lock, users - 1)
 
     async def _process(self, msg: IncomingMessage, who: str) -> None:
         logger.info("📩 Message from %s (%s)", who, msg.kind)
