@@ -59,10 +59,17 @@ async def _production_lifespan(app: FastAPI):
         staff = load_staff()
         app.state.graph = build_graph(checkpointer=checkpointer, store=store, staff=staff)
         config: WhatsAppConfig | None = app.state.whatsapp_config
+        summarizer = None
+        if config is not None or settings.test_password:
+            summarizer = ConversationSummarizer(OpenRouterService(load_config()), store)
+        if settings.test_password:
+            from atendimento_tecidos.sandbox import Sandbox
+
+            app.state.sandbox = Sandbox.build(app.state.graph, store, staff, settings, summarizer)
+            logger.info("🧪 Test page ready at /teste")
         if config is not None:
             client = WhatsAppClient(config)
             stack.push_async_callback(client.aclose)
-            summarizer = ConversationSummarizer(OpenRouterService(load_config()), store)
             app.state.handler = MessageHandler(app.state.graph, store, client, staff, settings, summarizer)
             logger.info("📱 WhatsApp webhook ready at /webhook")
         yield
@@ -107,6 +114,7 @@ def create_app(
     handler=None,
     whatsapp_config: WhatsAppConfig | None = None,
     settings: Settings | None = None,
+    sandbox=None,
 ) -> FastAPI:
     """Sem `graph`, monta tudo a partir do ambiente (produção); com `graph`, usa o que foi dado (testes).
 
@@ -126,6 +134,7 @@ def create_app(
     app.state.handler = handler
     app.state.settings = settings
     app.state.whatsapp_config = whatsapp_config
+    app.state.sandbox = sandbox
     if whatsapp_config is not None:
         app.include_router(create_webhook_router(whatsapp_config))
 
@@ -136,6 +145,11 @@ def create_app(
     @app.get("/privacidade")
     async def privacy():
         return HTMLResponse(_privacy_html())
+
+    if settings.test_password:
+        from atendimento_tecidos.sandbox import create_sandbox_router
+
+        app.include_router(create_sandbox_router(settings.test_password))
 
     if settings.enable_demo:
         _add_demo_routes(app, report_file)

@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="noindex, nofollow">
+<title>Tecidos Aurora — Testes do atendimento</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232a3f8f'/%3E%3Cpath d='M8 0v32M16 0v32M24 0v32' stroke='%23d0613f' stroke-width='4'/%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #ffffff;
+  --surface: oklch(0.975 0.006 255);
+  --surface-2: oklch(0.952 0.01 255);
+  --chat-bg: oklch(0.965 0.012 75);
+  --line: oklch(0.905 0.012 255);
+  --line-strong: oklch(0.84 0.016 255);
+  --ink: oklch(0.24 0.03 260);
+  --ink-2: oklch(0.40 0.03 260);
+  --ink-3: oklch(0.50 0.025 260);
+  --indigo: oklch(0.42 0.14 262);
+  --indigo-strong: oklch(0.35 0.13 262);
+  --indigo-soft: oklch(0.955 0.025 262);
+  --madder: oklch(0.58 0.15 35);
+  --mine: oklch(0.93 0.06 150);
+  --ok: oklch(0.50 0.13 152);
+  --ok-soft: oklch(0.96 0.04 152);
+  --bad: oklch(0.52 0.18 27);
+  --bad-soft: oklch(0.965 0.025 27);
+  --warn-soft: oklch(0.97 0.045 85);
+  --warn-line: oklch(0.86 0.09 80);
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --r-sm: 6px;
+  --r: 10px;
+  --r-lg: 16px;
+  --shadow: 0 1px 2px oklch(0.3 0.03 260 / 0.08), 0 2px 8px oklch(0.3 0.03 260 / 0.06);
+  --focus: 0 0 0 3px oklch(0.62 0.15 262 / 0.45);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; font-family: var(--font); font-size: 1rem; line-height: 1.45; color: var(--ink); background: var(--bg); }
+h1, h2, h3 { margin: 0; line-height: 1.2; }
+p { margin: 0; }
+a { color: var(--indigo); text-underline-offset: 2px; word-break: break-word; }
+button, input, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: none; box-shadow: var(--focus); }
+[hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+  min-height: 2.75rem; padding: 0.5rem 1rem; border-radius: var(--r);
+  border: 1px solid var(--line-strong); background: var(--bg); cursor: pointer; font-weight: 600;
+  transition: background 0.15s var(--ease), border-color 0.15s var(--ease);
+}
+.btn:hover { background: var(--surface); }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn-primary { background: var(--indigo); border-color: var(--indigo); color: #fff; }
+.btn-primary:hover { background: var(--indigo-strong); }
+.btn-small { min-height: 2.25rem; padding: 0.25rem 0.75rem; font-size: 0.9rem; }
+.btn-ghost { border-color: transparent; background: transparent; }
+.field { width: 100%; min-height: 2.75rem; padding: 0.6rem 0.8rem; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--bg); }
+.field:focus { border-color: var(--indigo); box-shadow: var(--focus); outline: none; }
+label { font-weight: 600; font-size: 0.95rem; display: block; margin-bottom: 0.35rem; }
+
+/* ---------- Login ---------- */
+.login { min-height: 100%; display: grid; place-items: center; padding: 1.5rem; background: var(--surface); }
+.login-card { width: min(26rem, 100%); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 2rem 1.5rem; box-shadow: var(--shadow); }
+.brand { display: flex; align-items: center; gap: 0.6rem; font-weight: 700; color: var(--indigo); }
+.brand-mark { width: 2rem; height: 2rem; border-radius: 7px; background: var(--indigo); position: relative; overflow: hidden; flex: none; }
+.brand-mark::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 6px, var(--madder) 6px 10px); opacity: 0.9; }
+.login-card h1 { font-size: 1.4rem; margin: 1.25rem 0 0.5rem; }
+.login-card p { color: var(--ink-2); margin-bottom: 1.25rem; }
+.login-card form { display: grid; gap: 1rem; }
+.error { color: var(--bad); font-size: 0.92rem; min-height: 1.3em; }
+
+/* ---------- Layout ---------- */
+.app { height: 100%; display: grid; grid-template-columns: 19rem 1fr; }
+.sidebar { border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; background: var(--bg); }
+.sidebar-head { padding: 1rem; border-bottom: 1px solid var(--line); display: grid; gap: 0.85rem; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem; background: var(--surface-2); padding: 0.25rem; border-radius: var(--r); }
+.tab { min-height: 2.25rem; border: 0; border-radius: var(--r-sm); background: transparent; cursor: pointer; font-weight: 600; color: var(--ink-2); }
+.tab[aria-selected="true"] { background: var(--bg); color: var(--ink); box-shadow: var(--shadow); }
+.chat-list { list-style: none; margin: 0; padding: 0.5rem; overflow-y: auto; flex: 1; }
+.chat-item { display: flex; align-items: center; gap: 0.25rem; border-radius: var(--r); }
+.chat-item button.open { flex: 1; text-align: left; border: 0; background: transparent; padding: 0.7rem 0.75rem; border-radius: var(--r); cursor: pointer; min-width: 0; }
+.chat-item button.open:hover { background: var(--surface); }
+.chat-item[aria-current="true"] button.open { background: var(--indigo-soft); }
+.chat-name { font-weight: 600; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chat-preview { font-size: 0.85rem; color: var(--ink-3); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chat-item .del { border: 0; background: transparent; color: var(--ink-3); width: 2.5rem; height: 2.5rem; border-radius: var(--r-sm); cursor: pointer; flex: none; }
+.chat-item .del:hover { background: var(--bad-soft); color: var(--bad); }
+.empty-list { padding: 1rem; color: var(--ink-3); font-size: 0.92rem; }
+.sidebar-foot { padding: 0.75rem 1rem; border-top: 1px solid var(--line); font-size: 0.82rem; color: var(--ink-3); }
+
+.main { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.topbar { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; border-bottom: 1px solid var(--line); background: var(--bg); min-height: 4rem; }
+.topbar h2 { font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar .sub { font-size: 0.85rem; color: var(--ink-3); }
+.topbar .grow { flex: 1; min-width: 0; }
+.back { display: none; }
+
+.handoff { margin: 0; padding: 0.7rem 1rem; background: var(--warn-soft); border-bottom: 1px solid var(--warn-line); display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; justify-content: space-between; font-size: 0.92rem; }
+
+.messages { flex: 1; overflow-y: auto; padding: 1.25rem 1rem; background: var(--chat-bg); display: flex; flex-direction: column; gap: 0.5rem; }
+.bubble { max-width: min(36rem, 85%); padding: 0.55rem 0.8rem; border-radius: 12px; box-shadow: 0 1px 1px oklch(0.3 0.03 260 / 0.08); white-space: pre-wrap; overflow-wrap: anywhere; }
+.bubble.me { align-self: flex-end; background: var(--mine); border-bottom-right-radius: 4px; }
+.bubble.bot { align-self: flex-start; background: var(--bg); border-bottom-left-radius: 4px; }
+.bubble time { display: block; font-size: 0.72rem; color: var(--ink-3); text-align: right; margin-top: 0.2rem; }
+.note { align-self: center; max-width: min(34rem, 92%); background: var(--indigo-soft); color: var(--ink-2); border-radius: var(--r); padding: 0.55rem 0.85rem; font-size: 0.88rem; text-align: center; }
+.note strong { color: var(--ink); }
+.note.err { background: var(--bad-soft); color: var(--bad); }
+.rate { align-self: flex-start; display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; margin: -0.15rem 0 0.4rem; font-size: 0.85rem; }
+.rate .btn { min-height: 2rem; padding: 0.15rem 0.65rem; font-weight: 500; font-size: 0.85rem; }
+.rate .done { color: var(--ink-3); }
+.rate form { display: flex; gap: 0.35rem; width: min(30rem, 85vw); }
+.rate form .field { min-height: 2.25rem; padding: 0.35rem 0.6rem; font-size: 0.9rem; }
+.typing { align-self: flex-start; background: var(--bg); border-radius: 12px; padding: 0.7rem 0.9rem; display: flex; gap: 0.3rem; }
+.typing span { width: 0.45rem; height: 0.45rem; border-radius: 50%; background: var(--ink-3); animation: blink 1.2s infinite var(--ease); }
+.typing span:nth-child(2) { animation-delay: 0.2s; }
+.typing span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes blink { 0%, 80%, 100% { opacity: 0.25; } 40% { opacity: 1; } }
+
+.welcome { margin: auto; max-width: 32rem; text-align: center; display: grid; gap: 0.9rem; padding: 1rem; }
+.welcome h3 { font-size: 1.2rem; }
+.welcome p { color: var(--ink-2); }
+.ideas { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; }
+.idea { border: 1px solid var(--line-strong); background: var(--bg); border-radius: 999px; padding: 0.45rem 0.9rem; cursor: pointer; min-height: 2.5rem; }
+.idea:hover { border-color: var(--indigo); color: var(--indigo); }
+
+.composer { display: flex; gap: 0.5rem; padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--bg); }
+.composer textarea { flex: 1; resize: none; max-height: 8rem; min-height: 2.75rem; }
+
+.notes-view { flex: 1; overflow-y: auto; padding: 1rem; display: grid; align-content: start; gap: 0.75rem; background: var(--surface); }
+.note-card { background: var(--bg); border: 1px solid var(--line); border-radius: var(--r); padding: 0.85rem 1rem; display: grid; gap: 0.4rem; }
+.note-card .tag { justify-self: start; font-size: 0.78rem; font-weight: 700; padding: 0.1rem 0.55rem; border-radius: 999px; }
+.tag.ok { background: var(--ok-soft); color: var(--ok); }
+.tag.problema { background: var(--bad-soft); color: var(--bad); }
+.note-card .q { color: var(--ink-2); font-size: 0.9rem; }
+.note-card .a { white-space: pre-wrap; font-size: 0.92rem; border-left: 3px solid var(--line-strong); padding-left: 0.6rem; }
+.note-card .c { font-weight: 600; }
+.note-card .meta { font-size: 0.78rem; color: var(--ink-3); }
+
+dialog { border: 0; border-radius: var(--r-lg); padding: 1.5rem; width: min(24rem, calc(100% - 2rem)); box-shadow: var(--shadow); }
+dialog::backdrop { background: oklch(0.2 0.03 260 / 0.4); }
+dialog form { display: grid; gap: 1rem; }
+dialog h3 { font-size: 1.15rem; }
+dialog p { color: var(--ink-2); font-size: 0.92rem; }
+.row { display: flex; gap: 0.5rem; justify-content: flex-end; }
+
+@media (max-width: 760px) {
+  .app { grid-template-columns: 1fr; }
+  .app.in-chat .sidebar { display: none; }
+  .app:not(.in-chat) .main { display: none; }
+  .back { display: inline-flex; }
+  .bubble { max-width: 88%; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+
+<main id="login" class="login" hidden>
+  <div class="login-card">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Tecidos Aurora</div>
+    <h1>Testes do atendimento automático</h1>
+    <p>Converse com o atendente virtual como se fosse uma cliente no WhatsApp. Nada é enviado para ninguém de verdade.</p>
+    <form id="login-form">
+      <div>
+        <label for="password">Senha de testes</label>
+        <input id="password" class="field" type="password" autocomplete="current-password" required>
+      </div>
+      <p id="login-error" class="error" role="alert"></p>
+      <button class="btn btn-primary" type="submit">Entrar</button>
+    </form>
+  </div>
+</main>
+
+<div id="app" class="app" hidden>
+  <aside class="sidebar" aria-label="Conversas de teste">
+    <div class="sidebar-head">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Testes do atendimento</div>
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" id="tab-chats" aria-selected="true">Conversas</button>
+        <button class="tab" role="tab" id="tab-notes" aria-selected="false">Anotações</button>
+      </div>
+      <button id="new-chat" class="btn btn-primary" type="button">+ Nova conversa</button>
+    </div>
+    <ul id="chat-list" class="chat-list"></ul>
+    <p class="sidebar-foot">As conversas ficam salvas só neste aparelho. As anotações ficam salvas para a equipe.</p>
+  </aside>
+
+  <section class="main" aria-live="polite">
+    <header class="topbar">
+      <button id="back" class="btn btn-ghost btn-small back" type="button" aria-label="Voltar para as conversas">←</button>
+      <div class="grow">
+        <h2 id="chat-title">Atendimento Tecidos Aurora</h2>
+        <p id="chat-sub" class="sub">Atendente virtual</p>
+      </div>
+    </header>
+
+    <div id="handoff" class="handoff" hidden>
+      <span id="handoff-text"></span>
+      <button id="end-handoff" class="btn btn-small" type="button">Simular: atendente encerrou</button>
+    </div>
+
+    <div id="messages" class="messages"></div>
+    <div id="notes-view" class="notes-view" hidden></div>
+
+    <form id="composer" class="composer">
+      <label for="input" class="sr-only">Mensagem</label>
+      <textarea id="input" class="field" rows="1" maxlength="2000" placeholder="Escreva como uma cliente escreveria…"></textarea>
+      <button id="send" class="btn btn-primary" type="submit">Enviar</button>
+    </form>
+  </section>
+</div>
+
+<dialog id="new-dialog">
+  <form method="dialog" id="new-form">
+    <h3>Nova conversa</h3>
+    <p>Cada conversa é uma cliente diferente. O nome faz o papel do nome do perfil no WhatsApp.</p>
+    <div>
+      <label for="new-name">Nome da cliente (opcional)</label>
+      <input id="new-name" class="field" maxlength="60" autocomplete="off" placeholder="Ex.: Ana Paula">
+    </div>
+    <div class="row">
+      <button class="btn" value="cancel" type="submit" formnovalidate>Cancelar</button>
+      <button class="btn btn-primary" value="ok" type="submit">Começar</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+"use strict";
+const STORAGE_KEY = "aurora-testes-v1";
+const IDEAS = [
+  "Oi, boa tarde!",
+  "Quero um linho para cortinas até 50 reais",
+  "Qual o prazo de entrega?",
+  "Vocês aceitam Pix?",
+  "Como lavo tecido de algodão?",
+  "Vocês têm Instagram?",
+  "Meu pedido veio com defeito, quero falar com alguém",
+];
+
+const $ = (id) => document.getElementById(id);
+let state = load();
+let currentId = null;
+let busy = false;
+
+function load() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || { chats: [] }; }
+  catch { return { chats: [] }; }
+}
+function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+function chat() { return state.chats.find((c) => c.id === currentId) || null; }
+function newId() {
+  const bytes = crypto.getRandomValues(new Uint8Array(9));
+  return "c" + Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+function hhmm(ts) { return new Date(ts).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); }
+
+function escapeHtml(text) {
+  return text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
+/** Formatação do WhatsApp: *negrito*, _itálico_, ~riscado~ e links. */
+function whatsappHtml(text) {
+  let html = escapeHtml(text);
+  html = html.replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)])/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
+  html = html.replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,;:!?]|$)/g, "$1<strong>$2</strong>");
+  html = html.replace(/(^|[\s(])_([^_\n]+)_(?=[\s).,;:!?]|$)/g, "$1<em>$2</em>");
+  html = html.replace(/(^|[\s(])~([^~\n]+)~(?=[\s).,;:!?]|$)/g, "$1<s>$2</s>");
+  return html;
+}
+
+async function api(path, body) {
+  const res = await fetch(path, {
+    method: body === undefined ? "GET" : "POST",
+    headers: body === undefined ? {} : { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+    credentials: "same-origin",
+  });
+  if (res.status === 401 && path !== "/teste/api/entrar") { showLogin(); throw new Error("login"); }
+  return res;
+}
+
+/* ---------- Login ---------- */
+function showLogin() { $("app").hidden = true; $("login").hidden = false; $("password").focus(); }
+function showApp() { $("login").hidden = true; $("app").hidden = false; renderList(); renderChat(); }
+
+$("login-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("login-error").textContent = "";
+  try {
+    const res = await api("/teste/api/entrar", { senha: $("password").value });
+    if (res.status === 204) { $("password").value = ""; showApp(); return; }
+    const data = await res.json().catch(() => ({}));
+    $("login-error").textContent = data.detail || "Não foi possível entrar.";
+  } catch { $("login-error").textContent = "Sem conexão com o servidor. Tente de novo."; }
+});
+
+/* ---------- Conversas ---------- */
+function renderList() {
+  const list = $("chat-list");
+  list.replaceChildren();
+  if (!state.chats.length) {
+    const li = document.createElement("li");
+    li.className = "empty-list";
+    li.textContent = "Nenhuma conversa ainda. Toque em “Nova conversa” para começar.";
+    list.append(li);
+    return;
+  }
+  for (const c of [...state.chats].sort((a, b) => b.updatedAt - a.updatedAt)) {
+    const li = document.createElement("li");
+    li.className = "chat-item";
+    if (c.id === currentId) li.setAttribute("aria-current", "true");
+    const open = document.createElement("button");
+    open.className = "open"; open.type = "button";
+    const last = [...c.items].reverse().find((i) => i.kind === "me" || i.kind === "bot");
+    open.innerHTML = `<span class="chat-name"></span><span class="chat-preview"></span>`;
+    open.querySelector(".chat-name").textContent = c.name || "Cliente sem nome";
+    open.querySelector(".chat-preview").textContent = last ? last.text.replace(/\s+/g, " ") : "Conversa nova";
+    open.addEventListener("click", () => openChat(c.id));
+    const del = document.createElement("button");
+    del.className = "del"; del.type = "button"; del.textContent = "✕";
+    del.setAttribute("aria-label", `Apagar conversa ${c.name || "sem nome"}`);
+    del.addEventListener("click", () => {
+      if (!confirm("Apagar esta conversa deste aparelho?")) return;
+      state.chats = state.chats.filter((x) => x.id !== c.id);
+      if (currentId === c.id) currentId = null;
+      save(); renderList(); renderChat();
+    });
+    li.append(open, del);
+    list.append(li);
+  }
+}
+
+function openChat(id) {
+  currentId = id;
+  showTab("chats");
+  $("app").classList.add("in-chat");
+  renderList(); renderChat();
+  $("input").focus();
+}
+
+$("new-chat").addEventListener("click", () => { $("new-name").value = ""; $("new-dialog").showModal(); });
+$("new-dialog").addEventListener("close", () => {
+  if ($("new-dialog").returnValue !== "ok") return;
+  const c = { id: newId(), name: $("new-name").value.trim(), items: [], handoff: null, createdAt: Date.now(), updatedAt: Date.now() };
+  state.chats.push(c); save(); openChat(c.id);
+});
+$("back").addEventListener("click", () => { $("app").classList.remove("in-chat"); });
+
+/* ---------- Mensagens ---------- */
+function renderChat() {
+  const c = chat();
+  const box = $("messages");
+  box.replaceChildren();
+  $("composer").hidden = !c;
+  $("chat-title").textContent = c ? (c.name || "Cliente sem nome") : "Atendimento Tecidos Aurora";
+  $("chat-sub").textContent = c ? "Conversa de teste · atendente virtual" : "Escolha ou crie uma conversa";
+  renderHandoff();
+  if (!c) { box.append(welcome(false)); return; }
+  if (!c.items.length) box.append(welcome(true));
+  c.items.forEach((item, index) => box.append(...renderItem(item, index)));
+  if (busy) box.append(typing());
+  box.scrollTop = box.scrollHeight;
+}
+
+function welcome(withIdeas) {
+  const div = document.createElement("div");
+  div.className = "welcome";
+  div.innerHTML = withIdeas
+    ? `<h3>Escreva como uma cliente escreveria</h3><p>Teste perguntas reais da loja. Depois de cada resposta, marque se ficou boa ou anote o problema.</p><div class="ideas"></div>`
+    : `<h3>Teste o atendimento antes do WhatsApp</h3><p>Crie uma conversa, escreva como uma cliente e avalie as respostas. Quando vocês aprovarem, o atendimento vai para o WhatsApp da loja.</p>`;
+  if (withIdeas) {
+    for (const idea of IDEAS) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "idea"; b.textContent = idea;
+      b.addEventListener("click", () => send(idea));
+      div.querySelector(".ideas").append(b);
+    }
+  } else {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "btn btn-primary"; b.textContent = "+ Nova conversa";
+    b.addEventListener("click", () => $("new-chat").click());
+    div.append(b);
+  }
+  return div;
+}
+
+function typing() {
+  const t = document.createElement("div");
+  t.className = "typing"; t.setAttribute("aria-label", "Atendente digitando");
+  t.innerHTML = "<span></span><span></span><span></span>";
+  return t;
+}
+
+function renderItem(item, index) {
+  if (item.kind === "me" || item.kind === "bot") {
+    const b = document.createElement("div");
+    b.className = `bubble ${item.kind}`;
+    b.innerHTML = whatsappHtml(item.text) + `<time>${hhmm(item.ts)}</time>`;
+    const out = [b];
+    if (item.rateable) out.push(rating(item, index));
+    return out;
+  }
+  const n = document.createElement("div");
+  n.className = item.kind === "error" ? "note err" : "note";
+  n.innerHTML = item.html;
+  if (item.kind === "error" && item.retry) {
+    const r = document.createElement("button");
+    r.type = "button"; r.className = "btn btn-small"; r.textContent = "Tentar de novo";
+    r.style.marginLeft = "0.5rem";
+    r.addEventListener("click", () => {
+      const c = chat(); c.items.splice(index, 1); save(); send(item.retry, true);
+    });
+    n.append(r);
+  }
+  return [n];
+}
+
+function rating(item, index) {
+  const wrap = document.createElement("div");
+  wrap.className = "rate";
+  if (item.rated) {
+    wrap.innerHTML = `<span class="done">${item.rated === "ok" ? "✓ Marcada como boa" : "✓ Problema anotado"}</span>`;
+    return wrap;
+  }
+  const good = document.createElement("button");
+  good.type = "button"; good.className = "btn btn-small"; good.textContent = "👍 Boa resposta";
+  const bad = document.createElement("button");
+  bad.type = "button"; bad.className = "btn btn-small"; bad.textContent = "👎 Tem problema";
+  good.addEventListener("click", () => submitRating(index, "ok", ""));
+  bad.addEventListener("click", () => {
+    const form = document.createElement("form");
+    form.innerHTML = `<label class="sr-only" for="c${index}">O que está errado?</label><input id="c${index}" class="field" maxlength="2000" placeholder="O que está errado ou faltando?" required><button class="btn btn-small btn-primary" type="submit">Anotar</button>`;
+    form.addEventListener("submit", (e) => { e.preventDefault(); submitRating(index, "problema", form.querySelector("input").value.trim()); });
+    wrap.replaceChildren(form);
+    form.querySelector("input").focus();
+  });
+  wrap.append(good, bad);
+  return wrap;
+}
+
+async function submitRating(index, avaliacao, comentario) {
+  const c = chat(); const item = c.items[index];
+  try {
+    const res = await api("/teste/api/anotacao", {
+      chatId: c.id, pergunta: item.question || "", resposta: item.answer || item.text, avaliacao, comentario,
+    });
+    if (res.status !== 204) throw new Error();
+    item.rated = avaliacao; save(); renderChat();
+  } catch (err) { if (err.message !== "login") alert("Não consegui salvar a anotação. Tente de novo."); }
+}
+
+function renderHandoff() {
+  const c = chat();
+  $("handoff").hidden = !(c && c.handoff);
+  if (c && c.handoff) {
+    $("handoff-text").innerHTML = `Com atendente humano: <strong></strong> (${escapeHtml(c.handoff.protocol)}). O robô não responde até o atendimento ser encerrado.`;
+    $("handoff-text").querySelector("strong").textContent = c.handoff.attendant;
+  }
+}
+
+function applyResult(c, question, data) {
+  const replies = data.events.filter((e) => e.type === "reply");
+  replies.forEach((e, i) => {
+    const last = i === replies.length - 1;
+    c.items.push({
+      kind: "bot", text: e.text, ts: Date.now(), rateable: last && question !== null,
+      question, answer: replies.map((r) => r.text).join("\n\n"),
+    });
+  });
+  for (const e of data.events) {
+    if (e.type === "notice") {
+      c.items.push({ kind: "note", html: `📣 Aviso enviado para <strong>${escapeHtml(e.attendant)}</strong> no WhatsApp dela: novo chamado ${escapeHtml(e.protocol)} — ${escapeHtml(e.customerName || "cliente")}: ${escapeHtml(e.subject || "sem assunto")}<br><small>(nos testes o aviso não é enviado de verdade)</small>` });
+    } else if (e.type === "staff") {
+      c.items.push({ kind: "note", html: `💬 Resposta para <strong>${escapeHtml(e.attendant)}</strong>: ${escapeHtml(e.text)}` });
+    }
+  }
+  if (!replies.length && question !== null && !data.events.length) {
+    c.items.push({ kind: "note", html: "O atendente virtual não respondeu a esta mensagem (é assim no WhatsApp também, por exemplo enquanto a cliente está com uma atendente)." });
+  }
+  c.handoff = data.handoff;
+}
+
+async function send(text, isRetry = false) {
+  const c = chat();
+  text = text.trim();
+  if (!c || !text || busy) return;
+  if (!isRetry) c.items.push({ kind: "me", text, ts: Date.now() });
+  c.updatedAt = Date.now();
+  busy = true; setBusy(); save(); renderChat(); renderList();
+  try {
+    const res = await api("/teste/api/mensagem", { chatId: c.id, texto: text, nome: c.name || null });
+    if (!res.ok) throw new Error(String(res.status));
+    applyResult(c, text, await res.json());
+  } catch (err) {
+    if (err.message === "login") { c.items.pop(); }
+    else c.items.push({ kind: "error", html: "Não consegui falar com o atendente virtual.", retry: text });
+  } finally {
+    busy = false; setBusy(); save(); renderChat(); renderList();
+  }
+}
+
+function setBusy() {
+  $("send").disabled = busy; $("input").disabled = busy; $("end-handoff").disabled = busy;
+  if (!busy) $("input").focus();
+}
+
+$("composer").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const text = $("input").value;
+  $("input").value = ""; autosize();
+  send(text);
+});
+$("input").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing && matchMedia("(pointer: fine)").matches) {
+    e.preventDefault(); $("composer").requestSubmit();
+  }
+});
+function autosize() { const t = $("input"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 128) + "px"; }
+$("input").addEventListener("input", autosize);
+
+$("end-handoff").addEventListener("click", async () => {
+  const c = chat(); if (!c || busy) return;
+  busy = true; setBusy();
+  try {
+    const res = await api("/teste/api/encerrar", { chatId: c.id });
+    if (res.status === 404) { c.handoff = null; }
+    else if (!res.ok) throw new Error();
+    else {
+      c.items.push({ kind: "note", html: `✅ <strong>${escapeHtml(c.handoff ? c.handoff.attendant : "A atendente")}</strong> encerrou o chamado (mandou <em>#fim</em>). O atendente virtual volta a responder.` });
+      applyResult(c, null, await res.json());
+    }
+  } catch (err) { if (err.message !== "login") alert("Não consegui encerrar. Tente de novo."); }
+  finally { busy = false; setBusy(); save(); renderChat(); }
+});
+
+/* ---------- Anotações ---------- */
+function showTab(which) {
+  const notes = which === "notes";
+  $("tab-chats").setAttribute("aria-selected", String(!notes));
+  $("tab-notes").setAttribute("aria-selected", String(notes));
+  $("chat-list").hidden = notes; $("new-chat").hidden = notes;
+  $("notes-view").hidden = !notes; $("messages").hidden = notes;
+  $("composer").hidden = notes || !chat();
+  $("handoff").hidden = notes || !(chat() && chat().handoff);
+  if (notes) {
+    $("chat-title").textContent = "Anotações dos testes";
+    $("chat-sub").textContent = "Todas as avaliações feitas na página de testes";
+    $("app").classList.add("in-chat");
+    loadNotes();
+  } else { renderChat(); }
+}
+$("tab-chats").addEventListener("click", () => { showTab("chats"); if (!chat()) $("app").classList.remove("in-chat"); });
+$("tab-notes").addEventListener("click", () => showTab("notes"));
+
+async function loadNotes() {
+  const view = $("notes-view");
+  view.replaceChildren(Object.assign(document.createElement("p"), { textContent: "Carregando…" }));
+  try {
+    const res = await api("/teste/api/anotacoes");
+    const notes = await res.json();
+    view.replaceChildren();
+    if (!notes.length) {
+      view.append(Object.assign(document.createElement("p"), { className: "empty-list", textContent: "Nenhuma anotação ainda. Avalie as respostas nas conversas." }));
+      return;
+    }
+    const problems = notes.filter((n) => n.avaliacao === "problema").length;
+    view.append(Object.assign(document.createElement("p"), { textContent: `${notes.length} anotações · ${notes.length - problems} boas · ${problems} com problema` }));
+    for (const n of notes) {
+      const card = document.createElement("article");
+      card.className = "note-card";
+      card.innerHTML = `<span class="tag ${n.avaliacao}">${n.avaliacao === "ok" ? "Boa resposta" : "Problema"}</span><p class="q"></p><p class="a"></p>${n.comentario ? '<p class="c"></p>' : ""}<p class="meta"></p>`;
+      card.querySelector(".q").textContent = `Cliente: ${n.pergunta}`;
+      card.querySelector(".a").textContent = n.resposta;
+      if (n.comentario) card.querySelector(".c").textContent = `Anotação: ${n.comentario}`;
+      card.querySelector(".meta").textContent = new Date(n.criadaEm).toLocaleString("pt-BR");
+      view.append(card);
+    }
+  } catch (err) {
+    if (err.message !== "login") view.replaceChildren(Object.assign(document.createElement("p"), { className: "error", textContent: "Não consegui carregar as anotações." }));
+  }
+}
+
+/* ---------- Início ---------- */
+(async () => {
+  try {
+    const res = await fetch("/teste/api/sessao", { credentials: "same-origin" });
+    if (res.ok) showApp(); else showLogin();
+  } catch { showLogin(); }
+})();
+</script>
+</body>
+</html>

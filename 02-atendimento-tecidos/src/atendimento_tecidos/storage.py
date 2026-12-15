@@ -35,6 +35,11 @@ CREATE TABLE IF NOT EXISTS customer_profiles (
     phone TEXT PRIMARY KEY, name TEXT, interests TEXT NOT NULL DEFAULT '[]', notes TEXT,
     updated_at TEXT NOT NULL
 );
+-- anotações das donas da loja na página de testes (/teste)
+CREATE TABLE IF NOT EXISTS test_feedback (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, chat_id TEXT NOT NULL, question TEXT NOT NULL,
+    answer TEXT NOT NULL, rating TEXT NOT NULL, comment TEXT NOT NULL, created_at TEXT NOT NULL
+);
 """
 
 
@@ -204,6 +209,26 @@ class Store:
             await self._db.commit()
             return True
 
+    async def add_feedback(self, chat_id: str, question: str, answer: str, rating: str, comment: str) -> None:
+        async with self._lock:
+            await self._db.execute(
+                "INSERT INTO test_feedback (chat_id, question, answer, rating, comment, created_at) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (chat_id, question, answer, rating, comment, _iso(self._now())),
+            )
+            await self._db.commit()
+
+    async def list_feedback(self, limit: int = 500) -> list[dict]:
+        """Anotações mais recentes primeiro."""
+        async with self._db.execute(
+            "SELECT chat_id, question, answer, rating, comment, created_at FROM test_feedback "
+            "ORDER BY id DESC LIMIT ?",
+            (limit,),
+        ) as cur:
+            rows = await cur.fetchall()
+        keys = ("chatId", "pergunta", "resposta", "avaliacao", "comentario", "criadaEm")
+        return [dict(zip(keys, row)) for row in rows]
+
     async def get_profile(self, phone: str) -> dict | None:
         async with self._db.execute(
             "SELECT name, interests, notes FROM customer_profiles WHERE phone = ?", (phone,)
@@ -250,7 +275,7 @@ class Store:
             for table, column in (
                 ("seen_messages", "at"), ("conversation_threads", "last_seen"), ("rate_events", "at"),
                 ("flags", "at"), ("tickets", "created_at"), ("handoffs", "expires_at"),
-                ("customer_profiles", "updated_at"),
+                ("customer_profiles", "updated_at"), ("test_feedback", "created_at"),
             ):
                 await self._db.execute(f"DELETE FROM {table} WHERE {column} < ?", (cutoff,))
             await self._db.commit()
