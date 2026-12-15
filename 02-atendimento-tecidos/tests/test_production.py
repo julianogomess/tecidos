@@ -17,7 +17,7 @@ DEMO_ROUTES = [("get", "/"), ("get", "/api/scenarios"), ("get", "/api/test-repor
 def prod_env(tmp_path, monkeypatch):
     monkeypatch.setenv("STORAGE_DIR", str(tmp_path / "data"))
     monkeypatch.setenv("OPENROUTER_API_KEY", "x")
-    for key in ("WHATSAPP_TOKEN", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_APP_SECRET", "WHATSAPP_VERIFY_TOKEN", "ENABLE_DEMO"):
+    for key in ("WHATSAPP_TOKEN", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_APP_SECRET", "WHATSAPP_VERIFY_TOKEN", "ENABLE_DEMO", "TESTE_SENHA"):
         monkeypatch.setenv(key, "")
     return tmp_path / "data"
 
@@ -142,3 +142,20 @@ async def test_startup_purges_old_conversation_history(prod_env):
     async with AsyncSqliteSaver.from_conn_string(str(prod_env / "checkpoints.db")) as saver:
         assert await saver.aget_tuple({"configurable": {"thread_id": old_thread}}) is None
         assert await saver.aget_tuple({"configurable": {"thread_id": recent_thread}}) is not None
+
+
+def test_test_page_off_by_default_in_production(prod_env):
+    with TestClient(create_app()) as client:
+        assert client.get("/teste").status_code == 404
+
+
+def test_test_page_with_password_in_production(prod_env, monkeypatch):
+    """Com TESTE_SENHA, a produção publica /teste com o fluxo do WhatsApp, mesmo sem as variáveis do WhatsApp."""
+    monkeypatch.setenv("TESTE_SENHA", "senha-da-loja-123")
+    with TestClient(create_app()) as client:
+        assert client.get("/teste").status_code == 200
+        assert client.app.state.sandbox is not None
+        assert client.app.state.handler is None  # WhatsApp continua desligado
+        assert client.post("/teste/api/entrar", json={"senha": "senha-da-loja-123"}).status_code == 204
+        assert client.get("/teste/api/sessao").status_code == 200
+        assert client.post("/webhook").status_code == 404

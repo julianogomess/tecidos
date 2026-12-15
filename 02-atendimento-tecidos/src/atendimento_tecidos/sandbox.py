@@ -8,6 +8,7 @@ WhatsApp é coletado e devolvido à página, inclusive o aviso ao atendente.
 import contextvars
 import hashlib
 import hmac
+import html
 import logging
 import time
 import uuid
@@ -16,7 +17,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Request, Response
-from fastapi.responses import FileResponse
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, StringConstraints
 
 from atendimento_tecidos.config import Settings
@@ -166,7 +167,10 @@ def create_sandbox_router(password: str) -> APIRouter:
 
     @router.get("/teste")
     async def page():
-        return FileResponse(PAGE_PATH, media_type="text/html")
+        from atendimento_tecidos.content import get_content
+
+        name = html.escape(get_content().store["nome"])
+        return HTMLResponse(PAGE_PATH.read_text(encoding="utf-8").replace("{{NOME}}", name))
 
     @router.post("/teste/api/entrar", status_code=204)
     async def login(body: LoginRequest, request: Request, response: Response):

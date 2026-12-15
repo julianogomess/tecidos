@@ -10,6 +10,7 @@ Este guia leva o atendimento da Tecidos Aurora do computador até o número come
 
 | Etapa | O que você faz | Resultado |
 |---|---|---|
+| 0 | Link de testes para as donas da loja | Atendimento aprovado antes do WhatsApp |
 | 1 | Conta empresarial e app na Meta | Número de teste funcionando |
 | 2 | Token permanente e segredos | `.env` preenchido |
 | 3 | Template `novo_chamado` | Aviso aos funcionários aprovado |
@@ -20,6 +21,50 @@ Este guia leva o atendimento da Tecidos Aurora do computador até o número come
 | 8 | Número real e publicação do app | Clientes atendidos |
 
 ---
+
+## 0. Link de testes para a loja (antes do WhatsApp)
+
+Antes de mexer na conta do WhatsApp, publique uma página protegida por senha onde as donas da loja conversam com o atendente virtual como se fossem clientes. A página usa exatamente o mesmo fluxo do WhatsApp: memória da conversa, perfil da cliente, resumo, abertura de chamado e pausa do robô durante o atendimento humano. **Nada é enviado pelo WhatsApp**: o aviso que iria para o atendente aparece na própria conversa.
+
+O que dá para fazer na página (`https://<seu-app>.up.railway.app/teste`):
+- criar várias conversas, cada uma é uma cliente diferente (com nome opcional);
+- mandar mensagens e ver as respostas formatadas como no WhatsApp;
+- marcar cada resposta como **👍 Boa resposta** ou **👎 Tem problema**, com uma anotação;
+- ver todas as anotações na aba **Anotações** (salvas no servidor, visíveis para todos com a senha);
+- quando um chamado é aberto, simular o atendente encerrando (`#fim`) e ver o robô voltar.
+
+As conversas ficam salvas no aparelho de quem testa; as anotações ficam no servidor e são apagadas após 90 dias.
+
+### Publicar o link
+
+1. Siga os passos 1 a 4 da etapa **7. Publicação no Railway** (conta, projeto, pasta `02-atendimento-tecidos`, domínio, volume em `/data`).
+2. Em **Variables**, cadastre só estas:
+
+   | Variável | Valor |
+   |---|---|
+   | `OPENROUTER_API_KEY` | chave do OpenRouter |
+   | `TESTE_SENHA` | uma senha de pelo menos 8 caracteres para as donas da loja |
+   | `CONTENT_DIR` | `/app/conteudo`, se o conteúdo real já estiver pronto (etapa 5); sem ela, o bot usa o catálogo de exemplo |
+   | `EQUIPE_JSON` | opcional: a lista da equipe (etapa 4), para os chamados mostrarem os nomes reais |
+
+   Não cadastre as variáveis `WHATSAPP_*` ainda.
+3. Faça o deploy e abra `https://<seu-app>.up.railway.app/teste`. Entre com a senha e mande uma mensagem.
+4. Mande para as donas da loja o link e, **por outro canal**, a senha (por exemplo, o link por mensagem e a senha falada ou em outra conversa).
+
+### Sugestão de roteiro para as donas da loja
+
+- Perguntar por tecidos do jeito que as clientes perguntam (tipo, cor, preço, uso: "quero um linho pra cortina até 50 reais").
+- Fazer perguntas de frete, prazo, pagamento, troca e cuidados.
+- Pedir para falar com uma atendente e conferir a mensagem de protocolo.
+- Conversar em várias mensagens seguidas ("quero linho" → "até 50" → "tem azul?") para ver se o atendente lembra do que foi dito.
+- Anotar tudo o que estiver errado, faltando ou com tom estranho.
+
+### Depois dos testes
+
+- Leia a aba **Anotações**: respostas com problema geralmente se resolvem ajustando o conteúdo (`conteudo/*.json`, etapa 5) ou os textos do atendimento. Corrija e faça um novo deploy; as donas podem testar de novo no mesmo link.
+- Aprovado o atendimento, siga as etapas 1 a 8 no **mesmo serviço do Railway**: é só acrescentar as variáveis `WHATSAPP_*`.
+- Quando o WhatsApp estiver no ar, apague a variável `TESTE_SENHA` para desligar a página de testes (ou troque a senha, se quiser continuar usando).
+- A página gasta créditos do OpenRouter como o atendimento de verdade; deixe o alerta de saldo ligado.
 
 ## 1. Conta empresarial e app na Meta
 
@@ -140,7 +185,7 @@ O endereço do ngrok muda a cada vez que você o inicia no plano gratuito; nesse
    | `CONTENT_DIR` | `/app/conteudo` |
    | `STORAGE_DIR` | `/data` (já é o padrão da imagem) |
 
-   Opcionais: `SESSION_TIMEOUT_HOURS` (12), `HANDOFF_HOURS` (24), `RATE_LIMIT_PER_HOUR` (30). **Não** defina `ENABLE_DEMO` em produção: a página de demonstração e o `/chat` ficam desligados.
+   Opcionais: `SESSION_TIMEOUT_HOURS` (12), `HANDOFF_HOURS` (24), `RATE_LIMIT_PER_HOUR` (30) e `MODELO_GRATIS` (ex.: `meta/muse-ember-1.1:free`, que usa um modelo gratuito antes dos pagos; veja os cuidados no README). **Não** defina `ENABLE_DEMO` em produção: a página de demonstração e o `/chat` ficam desligados.
 6. Faça o deploy e abra `https://<seu-app>.up.railway.app/health`: deve mostrar `{"status":"ok"}`.
 7. No painel da Meta, troque a URL do webhook para `https://<seu-app>.up.railway.app/webhook` e verifique de novo.
 8. No OpenRouter, confira se há créditos e ative um alerta de saldo.

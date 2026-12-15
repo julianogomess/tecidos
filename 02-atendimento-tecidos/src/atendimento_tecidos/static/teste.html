@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="robots" content="noindex, nofollow">
-<title>Tecidos Aurora — Testes do atendimento</title>
+<title>{{NOME}} — Testes do atendimento</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232a3f8f'/%3E%3Cpath d='M8 0v32M16 0v32M24 0v32' stroke='%23d0613f' stroke-width='4'/%3E%3C/svg%3E">
 <style>
 :root {
@@ -153,7 +153,7 @@ dialog p { color: var(--ink-2); font-size: 0.92rem; }
   .app { grid-template-columns: 1fr; }
   .app.in-chat .sidebar { display: none; }
   .app:not(.in-chat) .main { display: none; }
-  .back { display: inline-flex; }
+  .back { display: inline-flex; font-size: 1.5rem; min-width: 2.75rem; min-height: 2.75rem; padding: 0; }
   .bubble { max-width: 88%; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
@@ -163,7 +163,7 @@ dialog p { color: var(--ink-2); font-size: 0.92rem; }
 
 <main id="login" class="login" hidden>
   <div class="login-card">
-    <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Tecidos Aurora</div>
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span>{{NOME}}</div>
     <h1>Testes do atendimento automático</h1>
     <p>Converse com o atendente virtual como se fosse uma cliente no WhatsApp. Nada é enviado para ninguém de verdade.</p>
     <form id="login-form">
@@ -195,7 +195,7 @@ dialog p { color: var(--ink-2); font-size: 0.92rem; }
     <header class="topbar">
       <button id="back" class="btn btn-ghost btn-small back" type="button" aria-label="Voltar para as conversas">←</button>
       <div class="grow">
-        <h2 id="chat-title">Atendimento Tecidos Aurora</h2>
+        <h2 id="chat-title">Atendimento {{NOME}}</h2>
         <p id="chat-sub" class="sub">Atendente virtual</p>
       </div>
     </header>
@@ -225,7 +225,7 @@ dialog p { color: var(--ink-2); font-size: 0.92rem; }
       <input id="new-name" class="field" maxlength="60" autocomplete="off" placeholder="Ex.: Ana Paula">
     </div>
     <div class="row">
-      <button class="btn" value="cancel" type="submit" formnovalidate>Cancelar</button>
+      <button id="new-cancel" class="btn" type="button">Cancelar</button>
       <button class="btn btn-primary" value="ok" type="submit">Começar</button>
     </div>
   </form>
@@ -233,6 +233,7 @@ dialog p { color: var(--ink-2); font-size: 0.92rem; }
 
 <script>
 "use strict";
+const STORE_NAME = document.querySelector(".brand").textContent.trim();
 const STORAGE_KEY = "aurora-testes-v1";
 const IDEAS = [
   "Oi, boa tarde!",
@@ -350,7 +351,11 @@ $("new-dialog").addEventListener("close", () => {
   const c = { id: newId(), name: $("new-name").value.trim(), items: [], handoff: null, createdAt: Date.now(), updatedAt: Date.now() };
   state.chats.push(c); save(); openChat(c.id);
 });
-$("back").addEventListener("click", () => { $("app").classList.remove("in-chat"); });
+$("new-cancel").addEventListener("click", () => $("new-dialog").close("cancel"));
+$("back").addEventListener("click", () => {
+  if ($("tab-notes").getAttribute("aria-selected") === "true") showTab("chats");
+  $("app").classList.remove("in-chat");
+});
 
 /* ---------- Mensagens ---------- */
 function renderChat() {
@@ -358,7 +363,7 @@ function renderChat() {
   const box = $("messages");
   box.replaceChildren();
   $("composer").hidden = !c;
-  $("chat-title").textContent = c ? (c.name || "Cliente sem nome") : "Atendimento Tecidos Aurora";
+  $("chat-title").textContent = c ? (c.name || "Cliente sem nome") : `Atendimento ${STORE_NAME}`;
   $("chat-sub").textContent = c ? "Conversa de teste · atendente virtual" : "Escolha ou crie uma conversa";
   renderHandoff();
   if (!c) { box.append(welcome(false)); return; }
@@ -576,7 +581,7 @@ async function loadNotes() {
       card.className = "note-card";
       card.innerHTML = `<span class="tag ${n.avaliacao}">${n.avaliacao === "ok" ? "Boa resposta" : "Problema"}</span><p class="q"></p><p class="a"></p>${n.comentario ? '<p class="c"></p>' : ""}<p class="meta"></p>`;
       card.querySelector(".q").textContent = `Cliente: ${n.pergunta}`;
-      card.querySelector(".a").textContent = n.resposta;
+      card.querySelector(".a").innerHTML = whatsappHtml(n.resposta);
       if (n.comentario) card.querySelector(".c").textContent = `Anotação: ${n.comentario}`;
       card.querySelector(".meta").textContent = new Date(n.criadaEm).toLocaleString("pt-BR");
       view.append(card);

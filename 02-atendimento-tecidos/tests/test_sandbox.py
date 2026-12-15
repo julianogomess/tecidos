@@ -212,3 +212,20 @@ def test_short_test_password_rejected(monkeypatch):
     monkeypatch.setenv("TESTE_SENHA", "curta")
     with pytest.raises(ValueError, match="TESTE_SENHA"):
         load_settings()
+
+
+async def test_page_shows_store_name_from_content(store, monkeypatch):
+    """A página usa o nome da loja de loja.json, não um nome fixo."""
+    from pathlib import Path
+
+    from atendimento_tecidos.content import get_content
+
+    monkeypatch.setenv("CONTENT_DIR", str(Path(__file__).resolve().parents[1] / "conteudo"))
+    get_content.cache_clear()
+    try:
+        page = _client(store).get("/teste").text
+    finally:
+        get_content.cache_clear()
+    assert "Lebitex Tecidos" in page
+    assert "Tecidos Aurora" not in page
+    assert "{{NOME}}" not in page
