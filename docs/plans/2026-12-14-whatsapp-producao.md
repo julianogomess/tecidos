@@ -241,3 +241,25 @@ Depois da tarefa B1 eu entrego os modelos em `02-atendimento-tecidos/conteudo-mo
 | 5 | A8 (número real, verificação, publicação) | T8 | piloto precisa de A8 |
 
 Estimativa de custo mensal para uma loja pequena: Railway ~US$ 5; OpenRouter menos de US$ 1 a cada 1.000 mensagens; WhatsApp: conversas iniciadas pelo cliente e respostas dentro de 24h sem custo, avisos por template de utilidade cobrados por envio (centavos cada — conferir a tabela atual da Meta para o Brasil).
+
+---
+
+### Task 9 (B9): Resumo de conversas longas e memória da cliente
+
+Spec: adendo "resumo de conversas e memória da cliente". Executada antes da T8, para a revisão final cobrir este código.
+
+**Arquivos:**
+- Criar: `prompts/v1/summarization.py`, `services/summarizer.py`, `utils/profile.py`
+- Modificar: `storage.py`, `graph/state.py`, `graph/nodes/human_support.py`, `prompts/v1/identify_intent.py`, `prompts/v1/message_generator.py`, `graph/nodes/identify_intent.py`, `graph/nodes/message_generator.py`, `whatsapp/handler.py`, `server.py`, `static/privacidade.html`, `README.md`
+- Testes: `tests/test_profile.py`, `tests/test_summarizer.py`, ajustes em `tests/test_webhook.py`
+
+**Interfaces:**
+- `Store.get_profile(phone) -> dict | None` (`{"name", "interests": list[str], "notes", "recentTickets": list[str]}`); `Store.update_profile(phone, *, name=None, interest=None, notes=None) -> None` (merge: campos `None` não apagam; `interest` entra no topo, sem repetir, máximo 5); `purge_older_than` também apaga perfis.
+- `interest_from_turn(state: dict) -> str | None` em `utils/profile.py` (ex.: `"linho, até R$ 50/m, para cortinas"`, só em `product_recommendation`).
+- `SummarySchema` (pydantic: `customerName`, `interests`, `openIssues`, `keyContext`), `get_summarization_system_prompt()`, `get_summarization_user_prompt(history, previous)`.
+- `ConversationSummarizer(llm, store, trigger=12, keep=4)` com `async maybe_summarize(graph, thread_id: str, phone: str | None) -> bool` (True se resumiu).
+- `GraphState` ganha `conversationSummary: dict` e `customerProfile: dict` (fora de `TURN_FIELDS`).
+
+- [ ] Testes: `test_profile_merge_and_limits`, `test_profile_recent_tickets`, `test_profile_purged_after_90_days`, `test_interest_from_turn`; `test_summarizes_after_trigger_and_keeps_last_4`, `test_summary_merges_previous`, `test_no_summary_below_trigger`, `test_summary_failure_changes_nothing`, `test_summary_updates_profile_notes`; `test_prompts_get_summary_and_profile`; `test_profile_name_used_for_ticket`; `test_handler_loads_profile_and_updates_interest`; `test_handler_summarizes_after_reply`.
+- [ ] Rodar e ver falhar; implementar; ver passar; e2e + conversa longa com o modelo real.
+- [ ] Commit `feat(atendimento-tecidos): resumo de conversas longas e memória da cliente`.

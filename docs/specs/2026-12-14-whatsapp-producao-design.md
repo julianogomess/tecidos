@@ -51,3 +51,14 @@ Levar o atendimento de `02-atendimento-tecidos/` para produção: o cliente conv
 ## Abordagens
 - **Escolhida:** Cloud API direto, SQLite em volume, uma instância no Railway. Custo baixo, nenhum intermediário, tudo testável localmente com ngrok.
 - Descartadas: BSP (Twilio/Blip) — mais caro e não simplifica o código; APIs não oficiais (QR code) — risco de banimento do número; Postgres agora — mais uma peça sem necessidade para o volume de uma loja.
+
+## Adendo (2026-12-14): resumo de conversas e memória da cliente
+
+Inspirado no projeto `04-song-highlights-z` (nó de sumarização + preferências por usuário), adaptado a este atendimento.
+
+- **Resumo de conversas longas:** quando a sessão passa de `SUMMARY_TRIGGER = 12` mensagens guardadas, as mais antigas são resumidas pelo modelo num `conversationSummary` estruturado (`customerName`, `interests` — tecido, cor, uso, orçamento —, `openIssues`, `keyContext` de 2–4 frases), juntando o resumo anterior; ficam só as `SUMMARY_KEEP = 4` mensagens mais recentes. O resumo roda **depois** de a resposta ser enviada (fora do tempo de espera da cliente), via `aget_state`/`aupdate_state` do grafo. Falha no resumo só gera log; nada muda na conversa.
+- **Memória entre sessões (perfil da cliente):** tabela `customer_profiles` por telefone com `name`, `interests` (até 5 frases curtas, mais recentes primeiro, sem repetir), `notes` (o `keyContext` do último resumo) e `updated_at`. Atualizada sem chamar o modelo a cada turno (nome e filtros de produto extraídos pelo `identifyIntent`) e com o resumo, quando houver. Os 3 últimos protocolos vêm da tabela de chamados.
+- **Uso:** a cada mensagem, o handler carrega o perfil e o passa ao grafo como `customerProfile`; os dois prompts recebem `customerProfile` e `conversationSummary` para personalizar e manter o contexto. Telefones nunca vão para o modelo.
+- **Nome no chamado:** ordem `customerName` da mensagem → nome do perfil salvo → nome do perfil do WhatsApp.
+- **Privacidade:** perfis entram na limpeza de 90 dias (por `updated_at`) e a página `/privacidade` passa a citá-los.
+- Descartado do projeto de referência: resumir a cada 2 mensagens, Postgres, modelo gratuito, credenciais no código.
