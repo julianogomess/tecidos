@@ -5,7 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from atendimento_tecidos.company import COMPANY_NAME
-from atendimento_tecidos.services.catalog_service import PRODUCTS
+from atendimento_tecidos.services.catalog_service import CATEGORIES, PRODUCTS
 from atendimento_tecidos.services.faq_service import FAQ, FAQ_TOPICS
 from atendimento_tecidos.services.social_media_service import SOCIAL_MEDIA
 from atendimento_tecidos.utils.dates import to_js_iso
@@ -25,11 +25,14 @@ class IntentSchema(BaseModel):
     socialNetwork: str | None = Field(
         default=None, description="Rede social mencionada, em minúsculas (ex.: instagram)"
     )
-    fabricType: str | None = Field(default=None, description="Tipo de tecido desejado (ex.: linho)")
+    category: Literal[tuple(CATEGORIES)] | None = Field(
+        default=None, description="Categoria do catálogo, só quando a cliente pede uma categoria inteira"
+    )
+    fabricType: str | None = Field(default=None, description="Tipo de tecido ou de peça desejado (ex.: linho, colete)")
     color: str | None = Field(default=None, description="Cor desejada do tecido")
     usage: str | None = Field(default=None, description="Uso pretendido do tecido (ex.: cortinas)")
     maxPrice: float | None = Field(
-        default=None, description="Preço máximo por metro, em reais, como número"
+        default=None, description="Preço máximo em reais, como número (por metro nos tecidos, por peça nas peças prontas)"
     )
     marketplace: Literal["mercado_livre", "shopee"] | None = Field(
         default=None, description="Marketplace desejado: mercado_livre ou shopee"
@@ -38,6 +41,7 @@ class IntentSchema(BaseModel):
 
 def _catalog_summary() -> dict:
     return {
+        "categories": list(CATEGORIES),
         "fabricTypes": sorted({p["fabricType"] for p in PRODUCTS}),
         "colors": sorted({p["color"] for p in PRODUCTS}),
         "usages": sorted({u for p in PRODUCTS for u in p["usages"]}),
@@ -75,10 +79,10 @@ def get_system_prompt() -> str:
                     "optional_fields": ["socialNetwork"],
                 },
                 "product_recommendation": {
-                    "description": "Cliente quer sugestão ou busca de tecidos do catálogo",
-                    "keywords": ["tecido", "recomenda", "indica", "quero comprar", "procuro", "preço de um tecido"],
+                    "description": "Cliente quer sugestão ou busca de produtos do catálogo: tecidos vendidos por metro ou peças prontas vendidas por unidade",
+                    "keywords": ["tecido", "recomenda", "indica", "quero comprar", "procuro", "preço de um tecido", "colete", "peça pronta"],
                     "required_fields": [],
-                    "optional_fields": ["fabricType", "color", "usage", "maxPrice", "marketplace"],
+                    "optional_fields": ["category", "fabricType", "color", "usage", "maxPrice", "marketplace"],
                 },
                 "unknown": {
                     "description": "Saudações, conversa fiada ou qualquer assunto fora do atendimento da loja",
@@ -90,10 +94,11 @@ def get_system_prompt() -> str:
                 "subject": "Resumo curto do motivo do contato com atendente humano",
                 "faqTopic": "Escolha exatamente um dos ids de faq_topics que melhor responde à dúvida",
                 "socialNetwork": "Nome da rede em minúsculas, exatamente como em social_networks; deixe null se pedir todas",
+                "category": "Use exatamente um valor de catalog.categories, só quando a cliente pede a categoria toda (ex.: 'o que vocês têm de alfaiataria?'); para um tecido ou peça específica use fabricType",
                 "fabricType": "Use o termo do cliente em minúsculas (ex.: 'linho', 'algodão'); a busca compara com o tipo e com o nome do produto, então 'algodão' encontra qualquer tecido de algodão",
                 "color": "Mapeie para os valores de catalog.colors",
                 "usage": "Mapeie para os valores de catalog.usages",
-                "maxPrice": "Preço máximo por metro em reais, como número (ex.: 'até 30 reais' -> 30)",
+                "maxPrice": "Preço máximo em reais, como número (ex.: 'até 30 reais' -> 30); vale por metro nos tecidos e por peça nas peças prontas",
                 "marketplace": "Use 'mercado_livre' ou 'shopee' (ex.: 'Mercado Livre' -> 'mercado_livre')",
                 "geral": "Deixe null qualquer campo não mencionado; nunca use strings vazias",
             },

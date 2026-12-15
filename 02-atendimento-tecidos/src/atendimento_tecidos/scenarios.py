@@ -5,7 +5,7 @@ Cada check: {"label": texto pt-BR, "path": ..., "op": ..., "value": ...}.
 
 Caminhos (path) sobre o corpo da resposta de /chat:
   "intent", "actionSuccess", "actionData.protocol", "actionData.id" -> navegação por ".";
-  "actionData[*].pricePerMeter" -> lista com o campo de cada item de actionData;
+  "actionData[*].price" -> lista com o campo de cada item de actionData;
   "lastMessage" -> conteúdo da última mensagem de "messages".
 Um caminho ausente resolve para None (o check reprova, nunca levanta erro).
 
@@ -62,7 +62,7 @@ DEMO_SCENARIOS: list[dict] = [
         "checks": [
             {"label": "Intenção identificada: recomendação de produto", "path": "intent", "op": "eq", "value": "product_recommendation"},
             {"label": "Ação concluída com sucesso", "path": "actionSuccess", "op": "eq", "value": True},
-            {"label": "Todos os tecidos custam até R$ 60 o metro", "path": "actionData[*].pricePerMeter", "op": "all_lte", "value": 60},
+            {"label": "Todos os tecidos custam até R$ 60 o metro", "path": "actionData[*].price", "op": "all_lte", "value": 60},
         ],
     },
     {

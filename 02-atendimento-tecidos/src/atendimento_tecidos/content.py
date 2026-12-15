@@ -13,10 +13,12 @@ from pathlib import Path
 
 DEFAULT_CONTENT_DIR = Path(__file__).resolve().parent / "content_default"
 MARKETPLACES = ("mercado_livre", "shopee")
+# tecido vendido por metro ou peça pronta vendida por unidade
+UNITS = ("metro", "peça")
 
 # emailPrivacidade é opcional: sem ele, a página de privacidade indica o WhatsApp
 _STORE_FIELDS = ("nome", "horario", "whatsappLink", "whatsappExibicao")
-_PRODUCT_FIELDS = ("id", "name", "fabricType", "color", "usages", "pricePerMeter", "marketplace", "url")
+_PRODUCT_FIELDS = ("id", "name", "category", "fabricType", "color", "usages", "price", "marketplace", "url")
 _FAQ_FIELDS = ("id", "question", "answer")
 _SOCIAL_FIELDS = ("network", "handle", "url", "description")
 
@@ -88,9 +90,11 @@ def _check(directory: Path) -> tuple[Content | None, list[str]]:
         _missing("catalogo.json", label, p, _PRODUCT_FIELDS, errors)
         if not isinstance(p, dict):
             continue
-        price = p.get("pricePerMeter")
+        price = p.get("price")
         if price is not None and (not isinstance(price, (int, float)) or isinstance(price, bool) or price <= 0):
-            errors.append(f"catalogo.json, {label}: pricePerMeter deve ser um número maior que zero")
+            errors.append(f"catalogo.json, {label}: price deve ser um número maior que zero")
+        if p.get("unit", "metro") not in UNITS:
+            errors.append(f"catalogo.json, {label}: unit deve ser metro ou peça")
         if p.get("marketplace") is not None and p.get("marketplace") not in MARKETPLACES:
             errors.append(f"catalogo.json, {label}: marketplace deve ser mercado_livre ou shopee")
         usages = p.get("usages")
@@ -117,6 +121,7 @@ def _check(directory: Path) -> tuple[Content | None, list[str]]:
         for s in social
     ]
     store = {**store, "emailPrivacidade": (store.get("emailPrivacidade") or "").strip()}
+    products = [{"unit": "metro", **p} for p in products]
     return Content(store=store, products=products, faq=faq, social=social), []
 
 

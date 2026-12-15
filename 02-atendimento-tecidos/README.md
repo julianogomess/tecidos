@@ -43,7 +43,7 @@ Os dados da loja ficam em 4 arquivos JSON. Sem configuração, o app usa a loja 
 1. Copie a pasta `src/atendimento_tecidos/content_default/` para `conteudo/` (na raiz do projeto; ela é ignorada pelo git).
 2. Edite os arquivos:
    - `loja.json`: `nome`, `horario` (texto livre, ex.: "segunda a sexta, das 8h às 18h"), `whatsappLink` (ex.: `https://wa.me/5511999999999`), `whatsappExibicao` (ex.: `(11) 99999-9999`) e, opcionalmente, `emailPrivacidade` (sem ele, a página `/privacidade` indica o WhatsApp da loja para pedidos sobre dados).
-   - `catalogo.json`: lista de produtos com `id` (número único), `name`, `fabricType` (ex.: `linho`), `color`, `usages` (lista, ex.: `["cortinas", "decoração"]`), `pricePerMeter` (número, ex.: `49.9`), `marketplace` (`mercado_livre` ou `shopee`) e `url`.
+   - `catalogo.json`: lista de produtos com `id` (número único), `name`, `category` (categoria da loja, ex.: `Linho`, `Alfaiataria`, `Peças prontas`), `fabricType` (tipo do tecido ou da peça, ex.: `linho`, `colete`), `color`, `usages` (lista, ex.: `["cortinas", "decoração"]`), `price` (número, ex.: `49.9`), `unit` (`metro` para tecido ou `peça` para peça pronta; se faltar, vale `metro`), `marketplace` (`mercado_livre` ou `shopee`) e `url`.
    - `faq.json`: lista com `id` (único, sem espaços, ex.: `frete`), `question` e `answer`.
    - `redes.json`: lista com `network` (minúsculas, ex.: `instagram`), `handle`, `url` e `description`. O item `whatsapp` só precisa de `network` e `description`: o link e o número vêm de `loja.json`.
 3. Valide:

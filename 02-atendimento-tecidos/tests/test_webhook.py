@@ -314,7 +314,7 @@ async def test_handler_loads_profile_and_updates_interest(store):
     await handler.handle(_text("quero linho até 50"))
     assert seen[0]["name"] == "Ana" and seen[0]["notes"] == "Reformando a sala"
     profile = await store.get_profile(CUSTOMER)
-    assert profile["interests"] == ["linho, até R$ 50/m"]
+    assert profile["interests"] == ["linho, até R$ 50"]
     assert profile["name"] == "Ana Paula"
 
 
