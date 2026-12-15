@@ -12,6 +12,8 @@ class GraphState(TypedDict, total=False):
     # memória: perfil salvo da cliente (carregado a cada mensagem) e resumo da conversa longa
     customerProfile: dict
     conversationSummary: dict
+    # produtos mostrados na última recomendação (sobrevive aos turnos, para 'quero o segundo')
+    lastShownProducts: list[dict]
     intent: Literal["human_support", "faq", "social_media", "product_recommendation", "unknown"]
     customerName: str
     subject: str
@@ -23,6 +25,7 @@ class GraphState(TypedDict, total=False):
     usage: str
     maxPrice: float
     marketplace: str
+    productId: int
     actionSuccess: bool
     actionError: str
     actionData: Any

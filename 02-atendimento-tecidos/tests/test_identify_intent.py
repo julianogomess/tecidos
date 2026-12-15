@@ -110,3 +110,48 @@ def test_prompt_examples_are_valid_and_resolvable():
             assert len(found) >= 1, example
         if data.intent == "faq":
             assert data.faqTopic in FAQ_TOPICS, example
+
+
+async def test_identify_sends_previous_turn_and_shown_products():
+    """O prompt recebe o que foi extraído no turno anterior e os produtos mostrados."""
+    llm = FakeLLM({IntentSchema: StructuredResult(success=True, data=IntentSchema(intent="unknown"))})
+    shown = [{"id": 2, "name": "Linho Misto Natural"}]
+    await create_identify_intent_node(llm)({
+        "messages": [HumanMessage("quero linho"), HumanMessage("e até 50?")],
+        "intent": "product_recommendation", "fabricType": "linho", "color": None,
+        "actionData": [{"id": 2}], "lastShownProducts": shown,
+    })
+    user = json.loads(llm.calls[0][1])
+    assert user["previousTurn"] == {"intent": "product_recommendation", "fabricType": "linho"}
+    assert user["lastShownProducts"] == shown
+
+
+async def test_identify_first_turn_has_no_previous_turn():
+    """Na primeira mensagem não há previousTurn nem produtos mostrados."""
+    llm = FakeLLM({IntentSchema: StructuredResult(success=True, data=IntentSchema(intent="unknown"))})
+    await create_identify_intent_node(llm)({"messages": [HumanMessage("oi")]})
+    user = json.loads(llm.calls[0][1])
+    assert user["previousTurn"] is None and user["lastShownProducts"] == []
+
+
+def test_conversation_examples_are_valid_and_resolvable():
+    """Os exemplos com contexto cobrem continuação, troca, remoção, mudança de assunto e referência."""
+    prompt = json.loads(get_system_prompt())
+    examples = prompt["conversation_examples"]
+    assert len(examples) == 5
+    catalog = CatalogService()
+    for example in examples:
+        IntentSchema.model_validate(example["previousTurn"])
+        data = IntentSchema.model_validate(example["output"])
+        if data.productId is not None:
+            assert data.productId in {p["id"] for p in example["lastShownProducts"]}
+            catalog.get(data.productId)
+        elif data.intent == "product_recommendation":
+            assert catalog.search(
+                fabric_type=data.fabricType, color=data.color, usage=data.usage,
+                max_price=data.maxPrice, marketplace=data.marketplace,
+            ), example
+        if data.intent == "faq":
+            assert data.faqTopic in FAQ_TOPICS
+    removal = next(e for e in examples if "Remoção" in e["situation"])
+    assert "maxPrice" in removal["previousTurn"] and "maxPrice" not in removal["output"]

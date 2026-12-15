@@ -5,7 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from atendimento_tecidos.company import COMPANY_NAME
-from atendimento_tecidos.services.catalog_service import CATEGORIES, PRODUCTS
+from atendimento_tecidos.services.catalog_service import CATEGORIES, PRODUCTS, CatalogService
 from atendimento_tecidos.services.faq_service import FAQ, FAQ_TOPICS
 from atendimento_tecidos.services.social_media_service import SOCIAL_MEDIA
 from atendimento_tecidos.utils.dates import to_js_iso
@@ -37,6 +37,9 @@ class IntentSchema(BaseModel):
     marketplace: Literal["mercado_livre", "shopee"] | None = Field(
         default=None, description="Marketplace desejado: mercado_livre ou shopee"
     )
+    productId: int | None = Field(
+        default=None, description="id de um produto de lastShownProducts que a cliente apontou (ex.: 'o segundo')"
+    )
 
 
 def _catalog_summary() -> dict:
@@ -47,6 +50,50 @@ def _catalog_summary() -> dict:
         "usages": sorted({u for p in PRODUCTS for u in p["usages"]}),
         "marketplaces": sorted({p["marketplace"] for p in PRODUCTS}),
     }
+
+
+def _conversation_examples() -> list[dict]:
+    """Exemplos com contexto: como usar previousTurn e lastShownProducts."""
+    shown = [
+        {k: p[k] for k in ("id", "name", "fabricType", "color", "price", "unit", "marketplace")}
+        for p in CatalogService().search(limit=3)
+    ]
+    linho = {"intent": "product_recommendation", "fabricType": "linho", "usage": "cortinas"}
+    examples = [
+        {
+            "situation": "Continuação: a cliente completa o pedido anterior",
+            "previousTurn": linho,
+            "input": "e até 50 reais?",
+            "output": {**linho, "maxPrice": 50},
+        },
+        {
+            "situation": "Troca de um filtro: mantém os outros",
+            "previousTurn": {"intent": "product_recommendation", "fabricType": "tricoline", "color": "Azul"},
+            "input": "tem em rosa?",
+            "output": {"intent": "product_recommendation", "fabricType": "tricoline", "color": "Rosa"},
+        },
+        {
+            "situation": "Remoção de um filtro: a cliente abre mão dele",
+            "previousTurn": {"intent": "product_recommendation", "fabricType": "linho", "maxPrice": 30},
+            "input": "pode ser de qualquer preço",
+            "output": {"intent": "product_recommendation", "fabricType": "linho"},
+        },
+        {
+            "situation": "Mudança de assunto: descarta os filtros anteriores",
+            "previousTurn": linho,
+            "input": "e o frete, como funciona?",
+            "output": {"intent": "faq", "faqTopic": "frete"},
+        },
+    ]
+    if len(shown) >= 2:  # o catálogo é editável: só cita "o segundo" se ele existir
+        examples.append({
+            "situation": "Referência a um produto já mostrado",
+            "previousTurn": {"intent": "product_recommendation"},
+            "lastShownProducts": shown,
+            "input": "gostei do segundo, onde compro?",
+            "output": {"intent": "product_recommendation", "productId": shown[1]["id"]},
+        })
+    return examples
 
 
 def get_system_prompt() -> str:
@@ -82,7 +129,7 @@ def get_system_prompt() -> str:
                     "description": "Cliente quer sugestão ou busca de produtos do catálogo: tecidos vendidos por metro ou peças prontas vendidas por unidade",
                     "keywords": ["tecido", "recomenda", "indica", "quero comprar", "procuro", "preço de um tecido", "colete", "peça pronta"],
                     "required_fields": [],
-                    "optional_fields": ["category", "fabricType", "color", "usage", "maxPrice", "marketplace"],
+                    "optional_fields": ["category", "fabricType", "color", "usage", "maxPrice", "marketplace", "productId"],
                 },
                 "unknown": {
                     "description": "Saudações, conversa fiada ou qualquer assunto fora do atendimento da loja",
@@ -100,6 +147,7 @@ def get_system_prompt() -> str:
                 "usage": "Mapeie para os valores de catalog.usages",
                 "maxPrice": "Preço máximo em reais, como número (ex.: 'até 30 reais' -> 30); vale por metro nos tecidos e por peça nas peças prontas",
                 "marketplace": "Use 'mercado_livre' ou 'shopee' (ex.: 'Mercado Livre' -> 'mercado_livre')",
+                "productId": "Só quando a cliente aponta um produto já mostrado (ex.: 'o segundo', 'esse da Shopee', 'o de linho'): use o id dele em lastShownProducts; os outros filtros ficam null",
                 "geral": "Deixe null qualquer campo não mencionado; nunca use strings vazias",
             },
             "examples": [
@@ -137,6 +185,7 @@ def get_system_prompt() -> str:
                 {"input": "oi", "output": {"intent": "unknown"}},
                 {"input": "Qual a previsão do tempo para amanhã?", "output": {"intent": "unknown"}},
             ],
+            "conversation_examples": _conversation_examples(),
         },
         ensure_ascii=False,
     )
@@ -147,17 +196,25 @@ def get_user_prompt_template(
     history: list[dict] | None = None,
     profile: dict | None = None,
     summary: dict | None = None,
+    previous_turn: dict | None = None,
+    last_shown_products: list[dict] | None = None,
 ) -> str:
     return json.dumps(
         {
             "question": question,
             "history": history or [],
+            "previousTurn": previous_turn,
+            "lastShownProducts": last_shown_products or [],
             "conversationSummary": summary,
             "customerProfile": profile,
             "instructions": [
                 "Analise a mensagem atual (question) para determinar a intenção do cliente",
-                "Use history (mensagens anteriores da conversa, da mais antiga para a mais recente) para entender respostas curtas e continuações: se o cliente está completando um pedido anterior (ex.: 'até 50 reais' depois de 'quero linho'), mantenha a intenção e repita os detalhes que continuam valendo",
-                "Se a mensagem atual muda de assunto, ignore os detalhes anteriores",
+                "previousTurn é o que você extraiu na mensagem anterior. Se a mensagem atual continua o mesmo pedido (resposta curta, 'e em azul?', 'até 50 reais'), mantenha a intenção e repita os campos de previousTurn que continuam valendo, trocando só o que a cliente mudou",
+                "Se a cliente abre mão de um filtro ('qualquer cor', 'sem limite de preço'), deixe esse campo null",
+                "Se a mensagem atual muda de assunto, ignore previousTurn e os detalhes anteriores",
+                "lastShownProducts são os produtos mostrados por último, na ordem em que apareceram. Se a cliente aponta um deles ('o segundo', 'esse da Shopee', 'o mais barato'), preencha productId com o id dele",
+                "Use history (mensagens anteriores da conversa, da mais antiga para a mais recente) para entender o que previousTurn não explica",
+                "Veja conversation_examples no system prompt",
                 "conversationSummary resume a parte antiga desta conversa e customerProfile traz o que já sabemos da cliente de conversas anteriores; use-os só para entender continuações, nunca para inventar um pedido que a mensagem atual não faz",
                 "Extraia apenas os detalhes presentes na mensagem atual ou que continuam valendo da conversa",
                 "Use somente valores existentes no catálogo, nos tópicos de FAQ e nas redes sociais",

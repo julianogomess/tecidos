@@ -15,6 +15,12 @@ def _contains(field: str, wanted: str) -> bool:
 
 
 class CatalogService:
+    def get(self, product_id: int) -> dict:
+        for product in PRODUCTS:
+            if product["id"] == product_id:
+                return {**product, "usages": list(product["usages"])}
+        raise ValueError("Produto não encontrado no catálogo")
+
     def search(
         self,
         fabric_type: str | None = None,
