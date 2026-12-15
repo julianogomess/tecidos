@@ -130,3 +130,23 @@ def test_prompt_has_no_single_message_rule():
     system = json.loads(message_prompt.get_system_prompt())
     assert "*negrito*" in system["guidelines"]["format"]
     assert "history" in system["guidelines"]["conversation"]
+
+
+async def test_second_turn_gets_previous_turn_and_shown_products():
+    """Depois de uma recomendação, o turno seguinte recebe os filtros e os produtos mostrados."""
+    llm = ScriptedLLM([
+        IntentSchema(intent="product_recommendation", fabricType="linho"),
+        IntentSchema(intent="product_recommendation", productId=2),
+        IntentSchema(intent="faq", faqTopic="frete"),
+    ])
+    graph = _graph(llm, InMemorySaver())
+    config = {"configurable": {"thread_id": "t"}}
+    first = await graph.ainvoke({"messages": [HumanMessage("quero linho")]}, config)
+    second = await graph.ainvoke({"messages": [HumanMessage("gostei do primeiro")]}, config)
+    await graph.ainvoke({"messages": [HumanMessage("e o frete?")]}, config)
+    prompts = _intent_prompts(llm)
+    assert prompts[1]["previousTurn"] == {"intent": "product_recommendation", "fabricType": "linho"}
+    assert [p["id"] for p in prompts[1]["lastShownProducts"]] == [p["id"] for p in first["actionData"]]
+    assert [p["id"] for p in second["actionData"]] == [2]
+    assert prompts[2]["previousTurn"] == {"intent": "product_recommendation", "productId": 2}
+    assert [p["id"] for p in prompts[2]["lastShownProducts"]] == [2]

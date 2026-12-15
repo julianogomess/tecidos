@@ -137,3 +137,24 @@ async def test_product_unexpected_exception_is_generic():
     out = await create_product_recommendation_node(Boom())({})
     assert out["actionSuccess"] is False
     assert out["actionError"] == "Não foi possível concluir a solicitação"
+
+
+async def test_product_success_records_shown_products():
+    """A recomendação guarda os produtos mostrados (id, nome, preço) para o próximo turno."""
+    out = await create_product_recommendation_node(CatalogService())({"fabricType": "linho"})
+    assert [p["id"] for p in out["lastShownProducts"]] == [p["id"] for p in out["actionData"]]
+    assert set(out["lastShownProducts"][0]) == {"id", "name", "fabricType", "color", "price", "unit", "marketplace"}
+
+
+async def test_product_selected_by_id():
+    """Com productId, o nó devolve só aquele produto, ignorando os filtros."""
+    out = await create_product_recommendation_node(CatalogService())({"productId": 2, "color": "Azul"})
+    assert out["actionSuccess"] is True
+    assert [p["id"] for p in out["actionData"]] == [2]
+    assert out["lastShownProducts"][0]["id"] == 2
+
+
+async def test_product_unknown_id():
+    """productId inexistente vira erro amigável e não apaga os produtos mostrados."""
+    out = await create_product_recommendation_node(CatalogService())({"productId": 999})
+    assert out == {"actionSuccess": False, "actionError": "Produto não encontrado no catálogo"}
