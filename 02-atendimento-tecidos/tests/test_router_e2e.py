@@ -10,6 +10,7 @@ from dotenv import dotenv_values, load_dotenv
 from fastapi.testclient import TestClient
 
 from atendimento_tecidos.scenarios import DEMO_SCENARIOS, evaluate_checks
+from atendimento_tecidos.config import Settings
 from atendimento_tecidos.server import create_app
 
 pytestmark = [
@@ -22,7 +23,7 @@ pytestmark = [
 
 
 @pytest.fixture(scope="module")
-def client():
+def client(tmp_path_factory):
     # .env só é carregado durante os testes e2e (load_dotenv muta os.environ,
     # inclusive via load_config); o ambiente é restaurado ao final do módulo.
     saved = dict(os.environ)
@@ -30,7 +31,9 @@ def client():
     try:
         # O "with" mantém um único event loop durante o módulo; sem ele cada requisição
         # roda num loop novo e o cliente HTTP assíncrono do LLM quebra ("Event loop is closed").
-        with TestClient(create_app()) as test_client:
+        # /chat é rota de demonstração: ligada explicitamente; banco numa pasta temporária
+        settings = Settings(enable_demo=True, storage_dir=str(tmp_path_factory.mktemp("e2e-data")))
+        with TestClient(create_app(settings=settings)) as test_client:
             yield test_client
     finally:
         os.environ.clear()
