@@ -53,6 +53,9 @@ class Store:
         await db.commit()
         return cls(db, now or _utcnow)
 
+    def now(self) -> dt.datetime:
+        return self._now()
+
     async def close(self) -> None:
         await self._db.close()
 

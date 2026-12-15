@@ -32,7 +32,7 @@ def get_system_prompt() -> str:
                 "personalization": "Chame o cliente pelo nome quando customerName estiver disponível",
             },
             "scenarios": {
-                "human_support_success": "Confirme a abertura do atendimento humano com protocolo, nome do atendente, horário de atendimento e link do WhatsApp presentes em actionData",
+                "human_support_success": "Confirme a abertura do atendimento humano com protocolo, nome do atendente e horário de atendimento presentes em actionData, e diga que o atendente vai te chamar no WhatsApp em breve. Não envie links",
                 "human_support_error": "Explique o que faltou (nome ou assunto) e peça só esse dado, com um exemplo concreto (ex.: 'Sou a Carla e meu pedido não chegou')",
                 "faq_success": "Responda a dúvida usando exatamente a resposta presente em actionData, de forma amigável",
                 "faq_error": f"Explique que não encontrou resposta e liste as perguntas que sabemos responder: {_FAQ_QUESTIONS}. Peça que o cliente conte a dúvida com outras palavras, com um exemplo concreto",
@@ -67,7 +67,7 @@ def get_user_prompt_template(data: dict) -> str:
                 "Responda em português",
             ],
             "examples": {
-                "human_support_success": "Maria, abri seu atendimento! Protocolo AUR-000001, com a atendente Mariana Souza. Atendemos de segunda a sexta, das 8h às 18h, e aos sábados, das 8h às 12h. Se preferir, chame no WhatsApp: https://wa.me/5511999999999.",
+                "human_support_success": "Maria, abri seu atendimento! Protocolo *AUR-000001*, com a atendente Mariana Souza, que vai te chamar no WhatsApp em breve. Atendemos de segunda a sexta, das 8h às 18h, e aos sábados, das 8h às 12h.",
                 "human_support_error": "Para abrir o atendimento, me conta seu nome e o assunto, por exemplo: 'Sou a Carla e meu pedido não chegou'.",
                 "faq_success": "O frete é calculado pelo CEP no momento da compra, e pedidos acima de R$ 299 têm frete grátis para todo o Brasil. Posso ajudar com mais alguma dúvida?",
                 "faq_error": f"Não encontrei uma resposta para essa dúvida. Posso responder: {_FAQ_QUESTIONS}. Me conta sua dúvida com outras palavras, por exemplo: '{FAQ[0]['question']}'.",
