@@ -116,6 +116,7 @@ class Settings:
     handoff_hours: int = 24
     rate_limit_per_hour: int = 30
     storage_dir: str = "var"
+    enable_demo: bool = False
 
 
 def _int_env(name: str, default: int) -> int:
@@ -138,4 +139,5 @@ def load_settings() -> Settings:
         handoff_hours=_int_env("HANDOFF_HOURS", 24),
         rate_limit_per_hour=_int_env("RATE_LIMIT_PER_HOUR", 30),
         storage_dir=os.environ.get("STORAGE_DIR", "").strip() or "var",
+        enable_demo=os.environ.get("ENABLE_DEMO", "").strip().lower() in ("true", "1", "sim"),
     )

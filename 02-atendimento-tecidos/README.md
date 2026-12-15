@@ -71,7 +71,9 @@ Modelos usados (pagos e baratos, com fallback nesta ordem, definidos em `config.
 uv run python -m atendimento_tecidos.main
 ```
 
-O servidor sobe em `http://localhost:3000`. Uma pergunta vazia (ou só espaços) retorna 422.
+O servidor sobe em `http://localhost:3000` (ou na porta de `PORT`). Sempre existem `GET /health` (`{"status": "ok"}`) e `GET /privacidade` (política de privacidade com nome e e-mail de `loja.json`).
+
+A página de demonstração e o `/chat` só existem com `ENABLE_DEMO=true` no `.env` (em produção ficam desligados). Com a demo ligada, uma pergunta vazia (ou só espaços) retorna 422.
 
 curl:
 
@@ -120,7 +122,7 @@ uv run pytest -m e2e -s       # e2e com o OpenRouter de verdade (um por atendime
 
 ## Página de demonstração
 
-Com o servidor rodando, abra `http://localhost:3000/`. A página tem duas seções:
+Com `ENABLE_DEMO=true` e o servidor rodando, abra `http://localhost:3000/`. A página tem duas seções:
 
 - **Demo ao vivo**: chat com perguntas sugeridas e, ao lado de cada resposta, o painel "Por dentro" (intenção, caminho no grafo, dados extraídos, resultado da ação com produtos/protocolo/FAQ/redes e tempo de resposta).
 - **Testes**: resumo do último relatório do pytest, testes por área, cenários com o modelo real e o botão "Rodar cenários ao vivo" (roda os cenários de `/api/scenarios` contra `/chat` e confere as verificações no navegador).
@@ -135,6 +137,19 @@ uv run python -m atendimento_tecidos.report -m "not e2e" # só unitários
 O relatório fica em `reports/test-report.json` (fora do git).
 
 Sem cota no OpenRouter, abra `http://localhost:3000/?mock=1`: o chat e os cenários ao vivo usam respostas simuladas, montadas com os dados da loja, e a página mostra o aviso "Modo demonstração (respostas simuladas)".
+
+## Produção
+
+O passo a passo completo (Meta, template, equipe, conteúdo, ngrok, Railway, número real e roteiro de testes) está em [docs/whatsapp-producao.md](docs/whatsapp-producao.md).
+
+Imagem Docker (porta 8080, dados em `/data`):
+
+```bash
+docker build -t atendimento-tecidos .
+docker run -p 8080:8080 --env-file .env -v tecidos-data:/data atendimento-tecidos
+```
+
+Dados com mais de 90 dias são apagados ao iniciar e uma vez por dia.
 
 ## LangGraph Studio / dev server
 

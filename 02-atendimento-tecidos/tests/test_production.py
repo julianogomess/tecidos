@@ -1,0 +1,93 @@
+import datetime as dt
+
+import pytest
+from fastapi.testclient import TestClient
+
+from atendimento_tecidos.config import Settings, load_settings
+from atendimento_tecidos.server import create_app
+from atendimento_tecidos.storage import Store
+
+DEMO_ROUTES = [("get", "/"), ("get", "/api/scenarios"), ("get", "/api/test-report"), ("post", "/chat")]
+
+
+@pytest.fixture
+def prod_env(tmp_path, monkeypatch):
+    monkeypatch.setenv("STORAGE_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("OPENROUTER_API_KEY", "x")
+    for key in ("WHATSAPP_TOKEN", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_APP_SECRET", "WHATSAPP_VERIFY_TOKEN", "ENABLE_DEMO"):
+        monkeypatch.setenv(key, "")
+    return tmp_path / "data"
+
+
+def _call(client, method, path):
+    return client.post(path, json={"question": "oi"}) if method == "post" else client.get(path)
+
+
+def test_demo_routes_hidden_by_default(prod_env):
+    """Em produção, sem ENABLE_DEMO, a página de demo, a API de testes e /chat não existem."""
+    with TestClient(create_app()) as client:
+        for method, path in DEMO_ROUTES:
+            assert _call(client, method, path).status_code == 404, path
+
+
+def test_demo_routes_with_enable_demo(prod_env, monkeypatch):
+    """ENABLE_DEMO=true liga a página de demo e o /chat."""
+    monkeypatch.setenv("ENABLE_DEMO", "true")
+    with TestClient(create_app()) as client:
+        assert client.get("/").status_code == 200
+        assert client.get("/api/scenarios").status_code == 200
+
+
+def test_demo_hidden_when_settings_say_so():
+    """Com settings explícitas sem demo, as rotas de demo somem também no modo de teste."""
+    client = TestClient(create_app(graph=object(), settings=Settings(enable_demo=False)))
+    assert client.get("/").status_code == 404
+
+
+@pytest.mark.parametrize("raw, expected", [("true", True), ("1", True), ("sim", True), ("false", False), ("", False)])
+def test_enable_demo_parsing(monkeypatch, raw, expected):
+    """ENABLE_DEMO aceita true/1/sim (qualquer caixa); o resto desliga."""
+    monkeypatch.setenv("ENABLE_DEMO", raw.upper())
+    assert load_settings().enable_demo is expected
+
+
+def test_health(prod_env):
+    """/health responde ok, para o monitoramento do provedor."""
+    with TestClient(create_app()) as client:
+        res = client.get("/health")
+    assert res.status_code == 200
+    assert res.json() == {"status": "ok"}
+
+
+def test_privacy_page_uses_store_name_and_email():
+    """/privacidade mostra a política com o nome e o e-mail de loja.json, escapados."""
+    res = TestClient(create_app(graph=object())).get("/privacidade")
+    assert res.status_code == 200
+    assert res.headers["content-type"].startswith("text/html")
+    html = res.text
+    assert "Tecidos Aurora" in html
+    assert "privacidade@tecidosaurora.com.br" in html
+    assert "90 dias" in html
+    assert "{{" not in html
+
+
+async def test_startup_purges_old_data(prod_env):
+    """Ao subir, o servidor apaga dados com mais de 90 dias."""
+    old = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=100)
+    store = await Store.open(prod_env / "app.db", now=lambda: old)
+    await store.mark_message_seen("wamid.antiga")
+    await store.mark_message_seen("wamid.nova_sem_relogio")
+    await store.close()
+    store = await Store.open(prod_env / "app.db")
+    await store.mark_message_seen("wamid.recente")
+    await store.close()
+
+    with TestClient(create_app()):
+        pass
+
+    store = await Store.open(prod_env / "app.db")
+    try:
+        assert await store.mark_message_seen("wamid.antiga") is True
+        assert await store.mark_message_seen("wamid.recente") is False
+    finally:
+        await store.close()

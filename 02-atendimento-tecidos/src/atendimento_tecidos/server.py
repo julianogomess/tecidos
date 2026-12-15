@@ -1,11 +1,13 @@
+import asyncio
 import contextlib
+import html
 import logging
 import uuid
 from pathlib import Path
 from typing import Annotated
 
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from langchain_core.messages import HumanMessage
 from pydantic import BaseModel, StringConstraints
 
@@ -18,6 +20,9 @@ from atendimento_tecidos.whatsapp.webhook import create_webhook_router
 logger = logging.getLogger(__name__)
 
 INDEX_PATH = Path(__file__).resolve().parent / "static" / "index.html"
+PRIVACY_PATH = Path(__file__).resolve().parent / "static" / "privacidade.html"
+RETENTION_DAYS = 90
+PURGE_EVERY_SECONDS = 24 * 60 * 60
 REPORT_MISSING = "Relatório ainda não gerado. Rode: uv run python -m atendimento_tecidos.report"
 
 
@@ -46,6 +51,9 @@ async def _production_lifespan(app: FastAPI):
         checkpointer = await stack.enter_async_context(
             AsyncSqliteSaver.from_conn_string(str(storage / "checkpoints.db"))
         )
+        await store.purge_older_than(RETENTION_DAYS)
+        purge_task = asyncio.create_task(_purge_daily(store))
+        stack.callback(purge_task.cancel)
         staff = load_staff()
         app.state.graph = build_graph(checkpointer=checkpointer, store=store, staff=staff)
         config: WhatsAppConfig | None = app.state.whatsapp_config
@@ -57,6 +65,26 @@ async def _production_lifespan(app: FastAPI):
         yield
 
 
+async def _purge_daily(store) -> None:
+    while True:
+        await asyncio.sleep(PURGE_EVERY_SECONDS)
+        try:
+            await store.purge_older_than(RETENTION_DAYS)
+            logger.info("🧹 Old data purged (> %d days)", RETENTION_DAYS)
+        except Exception as exc:  # noqa: BLE001
+            logger.error("❌ Purge failed: %s", exc)
+
+
+def _privacy_html() -> str:
+    from atendimento_tecidos.content import get_content
+
+    store = get_content().store
+    page = PRIVACY_PATH.read_text(encoding="utf-8")
+    return page.replace("{{NOME}}", html.escape(store["nome"])).replace(
+        "{{EMAIL}}", html.escape(store["emailPrivacidade"])
+    )
+
+
 def create_app(
     graph=None,
     report_path: Path | None = None,
@@ -65,21 +93,41 @@ def create_app(
     whatsapp_config: WhatsAppConfig | None = None,
     settings: Settings | None = None,
 ) -> FastAPI:
-    """Sem `graph`, monta tudo a partir do ambiente (produção); com `graph`, usa o que foi dado (testes)."""
+    """Sem `graph`, monta tudo a partir do ambiente (produção); com `graph`, usa o que foi dado (testes).
+
+    As rotas de demonstração (/, /api/*, /chat) só existem com settings.enable_demo; no modo de
+    teste sem settings, a demo fica ligada.
+    """
     production = graph is None
     if production:
         whatsapp_config = load_whatsapp_config()
         settings = settings or load_settings()
+    elif settings is None:
+        settings = Settings(enable_demo=True)
 
     report_file = Path(report_path) if report_path is not None else REPORT_PATH
     app = FastAPI(lifespan=_production_lifespan if production else None)
     app.state.graph = graph
     app.state.handler = handler
-    app.state.settings = settings or Settings()
+    app.state.settings = settings
     app.state.whatsapp_config = whatsapp_config
     if whatsapp_config is not None:
         app.include_router(create_webhook_router(whatsapp_config))
 
+    @app.get("/health")
+    async def health():
+        return {"status": "ok"}
+
+    @app.get("/privacidade")
+    async def privacy():
+        return HTMLResponse(_privacy_html())
+
+    if settings.enable_demo:
+        _add_demo_routes(app, report_file)
+    return app
+
+
+def _add_demo_routes(app: FastAPI, report_file: Path) -> None:
     @app.get("/")
     async def index():
         return FileResponse(INDEX_PATH, media_type="text/html")
@@ -115,4 +163,3 @@ def create_app(
                 content={"error": GENERIC_ERROR_MESSAGE},
             )
 
-    return app

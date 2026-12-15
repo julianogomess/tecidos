@@ -3,5 +3,4 @@ __pycache__/
 .env
 .pytest_cache/
 reports/
-conteudo/
 var/
