@@ -26,7 +26,7 @@ Levar o atendimento de `02-atendimento-tecidos/` para produção: o cliente conv
 - **Destinatário:** responder sempre ao `wa_id` exatamente como veio no webhook (nunca "corrigir" o número; o 9º dígito brasileiro pode faltar no `wa_id`).
 - **Deduplicação:** o id da mensagem (`wamid`) é gravado; mensagem repetida é ignorada.
 - **Ordem:** mensagens do mesmo telefone são processadas uma de cada vez (lock por telefone, em memória — uma instância só).
-- **Sessão:** `thread_id` do LangGraph = `"{wa_id}:{n}"`; uma nova sessão começa após `SESSION_TIMEOUT_HOURS` (padrão 12) sem mensagens. O estado guarda as últimas 20 mensagens; os prompts usam as últimas 10.
+- **Sessão:** `thread_id` do LangGraph = `"{wa_id}:{id aleatório}"`, nunca reaproveitado; uma nova sessão começa após `SESSION_TIMEOUT_HOURS` (padrão 12) sem mensagens. A limpeza de 90 dias apaga também o histórico (checkpointer) das sessões expiradas. O estado guarda as últimas 20 mensagens; os prompts usam as últimas 10.
 - **Campos por turno:** a cada mensagem, intenção, filtros e resultado da ação do turno anterior são zerados; o histórico serve para o modelo reextrair o que continua valendo.
 - **Nome do cliente:** se o cliente não disser o nome, o chamado usa o nome do perfil do WhatsApp (`contacts[0].profile.name`); o assunto continua obrigatório.
 - **Equipe:** `EQUIPE_JSON` = `[{"nome": "...", "telefone": "55DDNNNNNNNNN"}]`. Distribuição em rodízio, com o ponteiro salvo no banco.

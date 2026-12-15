@@ -91,3 +91,31 @@ async def test_startup_purges_old_data(prod_env):
         assert await store.mark_message_seen("wamid.recente") is False
     finally:
         await store.close()
+
+
+async def test_startup_purges_old_conversation_history(prod_env):
+    """A limpeza de 90 dias também apaga o histórico da conversa guardado pelo checkpointer."""
+    from langchain_core.messages import HumanMessage
+    from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
+    from langgraph.graph import START, MessagesState, StateGraph
+
+    old = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=100)
+    store = await Store.open(prod_env / "app.db", now=lambda: old)
+    old_thread = await store.session_thread("5511988887777", timeout_hours=12)
+    await store.close()
+    store = await Store.open(prod_env / "app.db")
+    recent_thread = await store.session_thread("5511900000000", timeout_hours=12)
+    await store.close()
+
+    builder = StateGraph(MessagesState).add_node("noop", lambda s: {}).add_edge(START, "noop")
+    async with AsyncSqliteSaver.from_conn_string(str(prod_env / "checkpoints.db")) as saver:
+        graph = builder.compile(checkpointer=saver)
+        for thread in (old_thread, recent_thread):
+            await graph.ainvoke({"messages": [HumanMessage("texto da cliente")]}, {"configurable": {"thread_id": thread}})
+
+    with TestClient(create_app()):
+        pass
+
+    async with AsyncSqliteSaver.from_conn_string(str(prod_env / "checkpoints.db")) as saver:
+        assert await saver.aget_tuple({"configurable": {"thread_id": old_thread}}) is None
+        assert await saver.aget_tuple({"configurable": {"thread_id": recent_thread}}) is not None

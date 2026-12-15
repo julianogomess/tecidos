@@ -3,6 +3,7 @@
 import asyncio
 import datetime as dt
 import json
+import secrets
 from collections.abc import Callable
 from pathlib import Path
 
@@ -24,7 +25,9 @@ CREATE TABLE IF NOT EXISTS handoffs (
     phone TEXT PRIMARY KEY, protocol TEXT NOT NULL, attendant TEXT NOT NULL,
     expires_at TEXT NOT NULL, last_notice_at TEXT
 );
-CREATE TABLE IF NOT EXISTS sessions (phone TEXT PRIMARY KEY, n INTEGER NOT NULL, last_seen TEXT NOT NULL);
+-- uma linha por sessão de conversa; o id nunca é reaproveitado (o histórico fica no checkpointer)
+CREATE TABLE IF NOT EXISTS conversation_threads (thread_id TEXT PRIMARY KEY, phone TEXT NOT NULL, last_seen TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS conversation_threads_phone ON conversation_threads (phone, last_seen);
 CREATE TABLE IF NOT EXISTS rate_events (phone TEXT NOT NULL, at TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS rate_events_phone_at ON rate_events (phone, at);
 CREATE TABLE IF NOT EXISTS flags (key TEXT PRIMARY KEY, at TEXT NOT NULL);
@@ -158,21 +161,25 @@ class Store:
             return cur.rowcount > 0
 
     async def session_thread(self, phone: str, timeout_hours: int) -> str:
+        """Sessão atual da cliente; uma nova (id inédito) após `timeout_hours` sem mensagens."""
         now = self._now()
         async with self._lock:
-            async with self._db.execute("SELECT n, last_seen FROM sessions WHERE phone = ?", (phone,)) as cur:
+            async with self._db.execute(
+                "SELECT thread_id, last_seen FROM conversation_threads WHERE phone = ? "
+                "ORDER BY last_seen DESC LIMIT 1",
+                (phone,),
+            ) as cur:
                 row = await cur.fetchone()
-            if row is None:
-                n = 1
-            elif now - _parse(row[1]) > dt.timedelta(hours=timeout_hours):
-                n = row[0] + 1
+            if row is None or now - _parse(row[1]) > dt.timedelta(hours=timeout_hours):
+                thread_id = f"{phone}:{secrets.token_hex(6)}"
             else:
-                n = row[0]
+                thread_id = row[0]
             await self._db.execute(
-                "INSERT OR REPLACE INTO sessions (phone, n, last_seen) VALUES (?, ?, ?)", (phone, n, _iso(now))
+                "INSERT OR REPLACE INTO conversation_threads (thread_id, phone, last_seen) VALUES (?, ?, ?)",
+                (thread_id, phone, _iso(now)),
             )
             await self._db.commit()
-            return f"{phone}:{n}"
+            return thread_id
 
     async def hit_rate_limit(self, phone: str, limit: int = 30) -> bool:
         now = self._now()
@@ -232,13 +239,19 @@ class Store:
             )
             await self._db.commit()
 
-    async def purge_older_than(self, days: int = 90) -> None:
+    async def purge_older_than(self, days: int = 90) -> list[str]:
+        """Apaga dados antigos; devolve os ids das sessões expiradas (para apagar o histórico delas)."""
         cutoff = _iso(self._now() - dt.timedelta(days=days))
         async with self._lock:
+            async with self._db.execute(
+                "SELECT thread_id FROM conversation_threads WHERE last_seen < ?", (cutoff,)
+            ) as cur:
+                expired = [r[0] for r in await cur.fetchall()]
             for table, column in (
-                ("seen_messages", "at"), ("sessions", "last_seen"), ("rate_events", "at"),
+                ("seen_messages", "at"), ("conversation_threads", "last_seen"), ("rate_events", "at"),
                 ("flags", "at"), ("tickets", "created_at"), ("handoffs", "expires_at"),
                 ("customer_profiles", "updated_at"),
             ):
                 await self._db.execute(f"DELETE FROM {table} WHERE {column} < ?", (cutoff,))
             await self._db.commit()
+        return expired

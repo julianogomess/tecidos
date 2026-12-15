@@ -53,8 +53,8 @@ async def _production_lifespan(app: FastAPI):
         checkpointer = await stack.enter_async_context(
             AsyncSqliteSaver.from_conn_string(str(storage / "checkpoints.db"))
         )
-        await store.purge_older_than(RETENTION_DAYS)
-        purge_task = asyncio.create_task(_purge_daily(store))
+        await _purge(store, checkpointer)
+        purge_task = asyncio.create_task(_purge_daily(store, checkpointer))
         stack.callback(purge_task.cancel)
         staff = load_staff()
         app.state.graph = build_graph(checkpointer=checkpointer, store=store, staff=staff)
@@ -68,12 +68,19 @@ async def _production_lifespan(app: FastAPI):
         yield
 
 
-async def _purge_daily(store) -> None:
+async def _purge(store, checkpointer) -> None:
+    """Apaga dados com mais de RETENTION_DAYS, inclusive o histórico das sessões expiradas."""
+    expired = await store.purge_older_than(RETENTION_DAYS)
+    for thread_id in expired:
+        await checkpointer.adelete_thread(thread_id)
+    logger.info("🧹 Old data purged (> %d days, %d conversation(s))", RETENTION_DAYS, len(expired))
+
+
+async def _purge_daily(store, checkpointer) -> None:
     while True:
         await asyncio.sleep(PURGE_EVERY_SECONDS)
         try:
-            await store.purge_older_than(RETENTION_DAYS)
-            logger.info("🧹 Old data purged (> %d days)", RETENTION_DAYS)
+            await _purge(store, checkpointer)
         except Exception as exc:  # noqa: BLE001
             logger.error("❌ Purge failed: %s", exc)
 

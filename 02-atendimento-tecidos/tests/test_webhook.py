@@ -174,7 +174,8 @@ async def test_second_message_uses_same_session(store):
     handler, _ = _handler(store, graph=RecordingGraph())
     await handler.handle(_text("quero linho", "w1"))
     await handler.handle(_text("até 50 reais", "w2"))
-    assert configs == [(f"{CUSTOMER}:1", CUSTOMER, "Ana")] * 2
+    assert configs[0] == configs[1]
+    assert configs[0][0].startswith(f"{CUSTOMER}:") and configs[0][1:] == (CUSTOMER, "Ana")
 
 
 async def test_non_text_gets_fixed_reply_and_no_llm_call(store):
@@ -330,7 +331,8 @@ async def test_handler_summarizes_after_reply(store):
     handler, _ = _handler(store, whatsapp=whatsapp)
     handler._summarizer = SpySummarizer()
     await handler.handle(_text("oi"))
-    assert events == [("summarize", f"{CUSTOMER}:1", CUSTOMER, 1)]
+    [(name, thread_id, phone, sent)] = events
+    assert (name, phone, sent) == ("summarize", CUSTOMER, 1) and thread_id.startswith(f"{CUSTOMER}:")
 
 
 async def test_profile_failure_does_not_block_reply(store):

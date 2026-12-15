@@ -102,12 +102,25 @@ async def test_end_handoff_by_protocol(store):
 
 async def test_session_rotates_after_timeout(store, clock):
     """A sessão continua dentro do prazo e muda depois de 12h sem mensagens."""
-    assert await store.session_thread("5511988887777", timeout_hours=12) == "5511988887777:1"
+    first = await store.session_thread("5511988887777", timeout_hours=12)
+    assert first.startswith("5511988887777:")
     clock.advance(hours=11)
-    assert await store.session_thread("5511988887777", timeout_hours=12) == "5511988887777:1"
+    assert await store.session_thread("5511988887777", timeout_hours=12) == first
     clock.advance(hours=13)
-    assert await store.session_thread("5511988887777", timeout_hours=12) == "5511988887777:2"
-    assert await store.session_thread("5511900000000", timeout_hours=12) == "5511900000000:1"
+    second = await store.session_thread("5511988887777", timeout_hours=12)
+    assert second.startswith("5511988887777:") and second != first
+    assert await store.session_thread("5511988887777", timeout_hours=12) == second
+    other = await store.session_thread("5511900000000", timeout_hours=12)
+    assert other.startswith("5511900000000:")
+
+
+async def test_thread_id_never_reused_after_purge(store, clock):
+    """Depois da limpeza de 90 dias, a cliente que volta ganha uma sessão nova, nunca a antiga."""
+    old = await store.session_thread("5511988887777", timeout_hours=12)
+    clock.advance(days=91)
+    expired = await store.purge_older_than(days=90)
+    assert expired == [old]
+    assert await store.session_thread("5511988887777", timeout_hours=12) != old
 
 
 async def test_rate_limit_after_30(store, clock):
