@@ -122,3 +122,12 @@ def test_services_use_content_dir(tmp_path):
     out = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, encoding="utf-8")
     assert out.returncode == 0, out.stderr
     assert out.stdout.strip() == "Loja Teste|Tecido Único|True|todo dia|True"
+
+
+@pytest.mark.parametrize("change", [lambda s: s.pop("emailPrivacidade"), lambda s: s.update(emailPrivacidade="")])
+def test_privacy_email_is_optional(tmp_path, change):
+    """emailPrivacidade pode faltar ou ficar vazio: o conteúdo continua válido."""
+    d = _copy_default(tmp_path)
+    _edit(d, "loja.json", change)
+    assert validate_content(d) == []
+    assert load_content(d).store["emailPrivacidade"] == ""

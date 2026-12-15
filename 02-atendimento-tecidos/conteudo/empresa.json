@@ -1,0 +1,255 @@
+{
+  "nome": "Lebitex Tecidos",
+  "marcas": [
+    "Lebitex Tecidos",
+    "Bexlem Tecidos",
+    "BXL Têxtil"
+  ],
+  "segmento": "Loja de tecidos para moda e confecção, no atacado e no varejo",
+  "resumo": "A Lebitex Tecidos é uma loja de tecidos do Brás, em São Paulo, com duas lojas físicas: a Lebitex (Rua Almirante Barroso, 403) e a Bexlem (Rua Mendes Júnior, 132). Vende no atacado e no varejo, atende confecções, ateliês e quem costura, e também envia os tecidos para todo o Brasil e vende pela Shopee. O carro-chefe são tecidos para moda feminina e alfaiataria, como linho (liso, listrado e maquinetado), crepe Amanda, scuba crepe e chiffon, em cartelas com muitas cores.",
+  "publico": [
+    "confecções",
+    "ateliês e costureiras",
+    "lojistas da região do Brás e das feirinhas",
+    "clientes de varejo"
+  ],
+  "diferenciais": [
+    "Duas lojas no Brás, a poucos minutos uma da outra",
+    "Venda no atacado e no varejo",
+    "Envio do tecido para a cliente",
+    "Cartela de cores enviada pelo WhatsApp",
+    "Loja virtual na Shopee"
+  ],
+  "tecidosEmDestaque": [
+    {
+      "nome": "Linho Listrado Premium",
+      "descricao": "Listrado clássico, disponível em várias cores.",
+      "larguraMetros": 1.38,
+      "gramaturaGm2": 180,
+      "composicao": "52% poliéster, 23% viscose, 14% linho, 11% algodão",
+      "usos": [
+        "camisas",
+        "vestidos",
+        "peças de verão"
+      ]
+    },
+    {
+      "nome": "Linho",
+      "descricao": "Leve, fresco e elegante; base dos looks casuais chiques.",
+      "usos": [
+        "alfaiataria",
+        "vestidos",
+        "conjuntos",
+        "decoração"
+      ]
+    },
+    {
+      "nome": "Linho Maquinetado",
+      "descricao": "Linho com desenhos criados no tear, toque natural e textura.",
+      "usos": [
+        "roupas refinadas",
+        "decoração"
+      ]
+    },
+    {
+      "nome": "Crepe Amanda",
+      "descricao": "Leve, fluido, toque macio e textura levemente granulada.",
+      "usos": [
+        "vestidos",
+        "saias",
+        "camisas"
+      ]
+    },
+    {
+      "nome": "Scuba Crepe",
+      "descricao": "Toque refinado, elasticidade e caimento estruturado.",
+      "usos": [
+        "vestidos",
+        "conjuntos",
+        "blazers",
+        "macacões"
+      ]
+    },
+    {
+      "nome": "Chiffon",
+      "descricao": "Delicado, transparência sutil e caimento fluido.",
+      "usos": [
+        "vestidos de festa",
+        "saias e blusas esvoaçantes",
+        "sobreposições"
+      ]
+    },
+    {
+      "nome": "Lanzinha e Sherpa",
+      "descricao": "Tecidos de inverno, em tons como o marrom.",
+      "usos": [
+        "peças de inverno"
+      ]
+    }
+  ],
+  "outrosTecidosCitados": [
+    "cetim",
+    "seda",
+    "cirrê",
+    "crepe",
+    "tecidos estampados"
+  ],
+  "lojas": [
+    {
+      "nome": "Lebitex Tecidos",
+      "apelido": "Loja 1",
+      "endereco": "Rua Almirante Barroso, 403 - Brás, São Paulo - SP, 03025-000",
+      "coordenadas": {
+        "lat": -23.5357667,
+        "lng": -46.6115865
+      },
+      "plusCode": "F97Q+M9 Brás, São Paulo - SP",
+      "telefone": null,
+      "horario": {
+        "segunda": "08:00-17:00",
+        "terca": "08:00-17:00",
+        "quarta": "08:00-17:00",
+        "quinta": "08:00-17:00",
+        "sexta": "08:00-17:00",
+        "sabado": "08:00-12:00",
+        "domingo": "fechado"
+      },
+      "googleMaps": "https://maps.app.goo.gl/q7mRsxQinMy9HTM98",
+      "avaliacaoGoogle": null
+    },
+    {
+      "nome": "Bexlem Tecidos",
+      "apelido": "Loja 2",
+      "endereco": "Rua Mendes Júnior, 132 - Brás, São Paulo - SP, 03013-010",
+      "coordenadas": {
+        "lat": -23.5368612,
+        "lng": -46.6126256
+      },
+      "plusCode": "F97P+7W Brás, São Paulo - SP",
+      "telefone": "(11) 94313-5478",
+      "horario": {
+        "segunda": "08:00-17:00",
+        "terca": "08:00-17:00",
+        "quarta": "08:00-17:00",
+        "quinta": "08:00-17:00",
+        "sexta": "08:00-17:00",
+        "sabado": "08:00-12:00",
+        "domingo": "fechado"
+      },
+      "googleMaps": "https://maps.app.goo.gl/pVSMkZgtqb1UpVB36",
+      "avaliacaoGoogle": {
+        "nota": 5.0,
+        "total": 1
+      }
+    }
+  ],
+  "contatos": {
+    "whatsappPrincipal": "(11) 94209-6443",
+    "whatsappPrincipalLink": "https://wa.me/5511942096443",
+    "outrosWhatsapp": [
+      "(11) 94313-5478",
+      "(11) 94365-1491"
+    ],
+    "email": null
+  },
+  "canais": {
+    "instagram": "https://www.instagram.com/lebitextecidos/",
+    "linkNaBio": "https://beacons.ai/lebitex.tecidos",
+    "shopee": "https://shopee.com.br/shop/1396372341"
+  },
+  "identidadeVisual": {
+    "logo": {
+      "descricao": "Monograma \"LT\" em serifa alta, com o T atravessado por uma faixa curva em S; abaixo, \"LEBITEX\" em caixa alta serifada e \"TECIDOS\" pequeno e espaçado.",
+      "versoes": [
+        "branco sobre fundo preto (perfil do Instagram e link na bio)",
+        "preto sobre fundo creme (artes de produto)"
+      ]
+    },
+    "cores": [
+      {
+        "nome": "Preto",
+        "hex": "#000000",
+        "uso": "fundo do logo e do perfil"
+      },
+      {
+        "nome": "Branco",
+        "hex": "#FFFFFF",
+        "uso": "logo e textos sobre preto"
+      },
+      {
+        "nome": "Creme / linho",
+        "hex": "#EDE4D8",
+        "uso": "fundo das artes de produto (tom aproximado, tirado da imagem)"
+      },
+      {
+        "nome": "Marrom café",
+        "hex": "#5C4433",
+        "uso": "títulos nas artes de produto (tom aproximado, tirado da imagem)"
+      }
+    ],
+    "tipografia": {
+      "titulos": "serifada de alto contraste, caixa alta (estilo Didot/Bodoni)",
+      "apoio": "sem serifa fina com letras espaçadas (ex.: \"TECIDOS\", \"BXL TÊXTIL\")",
+      "posts": "manuscrita fina em frases inspiracionais"
+    },
+    "estilo": "Elegante e minimalista: fotos de tecidos em close mostrando cor, textura e caimento, com cartões de ficha técnica (largura, gramatura, composição).",
+    "tomDeVoz": "Próximo e entusiasmado, com emojis (✨🤍🧵📍📲), referências de moda e cultura pop, e convite para chamar no WhatsApp ou visitar a loja.",
+    "hashtags": [
+      "#LebitexTecidos",
+      "#BexlemLebitex",
+      "#tecido",
+      "#brás",
+      "#atacado",
+      "#varejo",
+      "#feirinhadamadrugada",
+      "#linho"
+    ]
+  },
+  "redesNumeros": {
+    "instagramSeguidores": 1408,
+    "instagramPosts": 16,
+    "coletadoEm": "2026-12-14"
+  },
+  "fontes": [
+    "https://www.instagram.com/lebitextecidos/",
+    "https://beacons.ai/lebitex.tecidos",
+    "https://shopee.com.br/shop/1396372341",
+    "Google Maps: Lebitex Tecidos",
+    "Google Maps: Bexlem Tecidos"
+  ],
+  "pendencias": [
+    "E-mail de contato / privacidade não encontrado nas fontes",
+    "Políticas de frete, pagamento e trocas não publicadas nas fontes"
+  ],
+  "shopee": {
+    "nomeLoja": "Lebitex Tecidos",
+    "produtos": 40,
+    "seguidores": 188,
+    "avaliacaoGeral": 4.8,
+    "totalAvaliacoes": 486,
+    "taxaRespostaChat": "65% (em poucas horas)",
+    "lojaDesde": "cerca de 25 meses (desde ~nov/2024)",
+    "categorias": [
+      "Outros",
+      "Coletes",
+      "Lã",
+      "Veludo, Seda e Cetim"
+    ],
+    "maisVendidos": [
+      "Linho Listrado 1,40m (R$ 26,50/m, 652 vendidos)",
+      "Linho Listrado Fundo Natural (R$ 25,00/m, 342 vendidos)",
+      "Crepe Duna Poá (R$ 18,90/m, 202 vendidos)",
+      "Sherpa Pele de Carneiro (R$ 23,32/m, 136 vendidos)",
+      "Alfaiataria Príncipe de Gales (R$ 25,54/m, 107 vendidos)"
+    ],
+    "faixaDePrecoPorMetro": {
+      "min": 14.0,
+      "max": 65.9
+    },
+    "vendaPorMetro": "Cada unidade é 1 metro; acima de 1 metro o tecido vai em peça única, sem corte.",
+    "outrosProdutos": [
+      "Colete feminino estampa oncinha forrado com sherpa (R$ 69,90)"
+    ],
+    "coletadoEm": "2026-12-14"
+  }
+}

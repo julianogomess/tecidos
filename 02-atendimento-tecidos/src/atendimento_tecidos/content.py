@@ -14,7 +14,8 @@ from pathlib import Path
 DEFAULT_CONTENT_DIR = Path(__file__).resolve().parent / "content_default"
 MARKETPLACES = ("mercado_livre", "shopee")
 
-_STORE_FIELDS = ("nome", "horario", "whatsappLink", "whatsappExibicao", "emailPrivacidade")
+# emailPrivacidade é opcional: sem ele, a página de privacidade indica o WhatsApp
+_STORE_FIELDS = ("nome", "horario", "whatsappLink", "whatsappExibicao")
 _PRODUCT_FIELDS = ("id", "name", "fabricType", "color", "usages", "pricePerMeter", "marketplace", "url")
 _FAQ_FIELDS = ("id", "question", "answer")
 _SOCIAL_FIELDS = ("network", "handle", "url", "description")
@@ -78,6 +79,9 @@ def _check(directory: Path) -> tuple[Content | None, list[str]]:
 
     if store is not None:
         _missing("loja.json", "loja", store, _STORE_FIELDS, errors)
+        email = store.get("emailPrivacidade") if isinstance(store, dict) else None
+        if email is not None and not isinstance(email, str):
+            errors.append("loja.json, loja: emailPrivacidade deve ser um texto")
 
     for i, p in enumerate(products, start=1):
         label = f"item {i}"
@@ -112,7 +116,8 @@ def _check(directory: Path) -> tuple[Content | None, list[str]]:
         if s["network"] == "whatsapp" else dict(s)
         for s in social
     ]
-    return Content(store=dict(store), products=products, faq=faq, social=social), []
+    store = {**store, "emailPrivacidade": (store.get("emailPrivacidade") or "").strip()}
+    return Content(store=store, products=products, faq=faq, social=social), []
 
 
 def validate_content(directory: Path) -> list[str]:

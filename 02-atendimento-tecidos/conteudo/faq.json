@@ -1,0 +1,37 @@
+[
+  {
+    "id": "enderecos",
+    "question": "Onde ficam as lojas?",
+    "answer": "Temos duas lojas no Brás, em São Paulo: a Lebitex, na Rua Almirante Barroso, 403, e a Bexlem, na Rua Mendes Júnior, 132."
+  },
+  {
+    "id": "horario",
+    "question": "Qual é o horário de funcionamento?",
+    "answer": "As duas lojas abrem de segunda a sexta, das 8h às 17h, e no sábado, das 8h às 12h. Aos domingos ficam fechadas."
+  },
+  {
+    "id": "atacado_varejo",
+    "question": "Vocês vendem no atacado e no varejo?",
+    "answer": "Sim, vendemos no atacado e no varejo, nas lojas e pelo WhatsApp."
+  },
+  {
+    "id": "envio",
+    "question": "Vocês enviam o tecido?",
+    "answer": "Sim, enviamos o tecido até você. Fale com a gente pelo WhatsApp para combinar o envio, ou compre pela nossa loja na Shopee."
+  },
+  {
+    "id": "cartela_cores",
+    "question": "Como vejo as cores disponíveis?",
+    "answer": "Chame a gente no WhatsApp que enviamos as cartelas de cores e confirmamos a disponibilidade de cada tecido."
+  },
+  {
+    "id": "linho_listrado",
+    "question": "Qual é a ficha técnica do linho listrado?",
+    "answer": "O Linho Listrado Premium tem 1,38 m de largura, gramatura de 180 g/m² e composição de 52% poliéster, 23% viscose, 14% linho e 11% algodão. Está disponível em várias cores."
+  },
+  {
+    "id": "venda_por_metro",
+    "question": "Como é a venda por metro?",
+    "answer": "Na Shopee, cada unidade é 1 metro de tecido. Se comprar mais de um metro, o tecido vai em peça única, sem corte: 3 unidades são 3 metros seguidos."
+  }
+]

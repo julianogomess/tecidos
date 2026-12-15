@@ -42,7 +42,7 @@ Os dados da loja ficam em 4 arquivos JSON. Sem configuração, o app usa a loja 
 
 1. Copie a pasta `src/atendimento_tecidos/content_default/` para `conteudo/` (na raiz do projeto; ela é ignorada pelo git).
 2. Edite os arquivos:
-   - `loja.json`: `nome`, `horario` (texto livre, ex.: "segunda a sexta, das 8h às 18h"), `whatsappLink` (ex.: `https://wa.me/5511999999999`), `whatsappExibicao` (ex.: `(11) 99999-9999`) e `emailPrivacidade`.
+   - `loja.json`: `nome`, `horario` (texto livre, ex.: "segunda a sexta, das 8h às 18h"), `whatsappLink` (ex.: `https://wa.me/5511999999999`), `whatsappExibicao` (ex.: `(11) 99999-9999`) e, opcionalmente, `emailPrivacidade` (sem ele, a página `/privacidade` indica o WhatsApp da loja para pedidos sobre dados).
    - `catalogo.json`: lista de produtos com `id` (número único), `name`, `fabricType` (ex.: `linho`), `color`, `usages` (lista, ex.: `["cortinas", "decoração"]`), `pricePerMeter` (número, ex.: `49.9`), `marketplace` (`mercado_livre` ou `shopee`) e `url`.
    - `faq.json`: lista com `id` (único, sem espaços, ex.: `frete`), `question` e `answer`.
    - `redes.json`: lista com `network` (minúsculas, ex.: `instagram`), `handle`, `url` e `description`. O item `whatsapp` só precisa de `network` e `description`: o link e o número vêm de `loja.json`.
@@ -64,6 +64,12 @@ O nome da loja vem de `loja.json`; os prompts ficam em `src/atendimento_tecidos/
 
 Modelos usados (pagos e baratos, com fallback nesta ordem, definidos em `config.py`):
 `openai/gpt-oss-20b`, `meta-llama/llama-3.1-8b-instruct`, `upstage/solar-mini-4-5`. Foram escolhidos em benchmark (5 cenários da demo + 4 casos extras, 3 rodadas, 27/27 acertos cada); custam menos de US$ 0,001 por mensagem. É preciso ter créditos no OpenRouter.
+
+**Modelo gratuito primeiro (opcional):** com `MODELO_GRATIS=meta/muse-ember-1.1:free` no `.env`, esse modelo gratuito é tentado primeiro. Quando ele estoura o limite (erro 429) ou falha, o OpenRouter passa sozinho para os pagos. O OpenRouter aceita no máximo 3 modelos na lista de fallback, então ficam o gratuito e os dois primeiros pagos. Deixe a variável vazia para usar só os pagos.
+- O valor precisa terminar em `:free`. O `muse-ember-1.1:free` passou 15/15 nos cenários e2e (3 rodadas) em 14/12/2026. A lista de modelos gratuitos muda com frequência: se trocar de modelo, escolha um com suporte a `structured_outputs` e rode `uv run pytest -m e2e`.
+- Os modelos gratuitos têm limite diário por conta: 50 requisições/dia para quem comprou menos de US$ 10 em créditos e 1.000/dia a partir disso, além de um limite por minuto. Cada mensagem da cliente usa cerca de 2 requisições. Confira o saldo do dia em `GET https://openrouter.ai/api/v1/key` (campo `free_model_daily_requests`).
+- Os provedores gratuitos podem registrar os prompts e usá-los para treinar modelos (veja as configurações de privacidade do OpenRouter). O nome da cliente e o texto da conversa vão no prompt; os telefones, não.
+- Os gratuitos costumam ser mais lentos e mais instáveis. Quando um deles falha, a resposta demora um pouco mais, porque a chamada ainda passa para o pago.
 
 ## Rodar o servidor
 
@@ -125,6 +131,10 @@ uv run pytest                 # tudo (os e2e são pulados sem OPENROUTER_API_KEY
 uv run pytest -m "not e2e"    # só unitários, com LLM falso
 uv run pytest -m e2e -s       # e2e com o OpenRouter de verdade (um por atendimento + saudação)
 ```
+
+## Página de testes para a loja (`/teste`)
+
+Com `TESTE_SENHA` definida (mínimo 8 caracteres), o servidor publica `/teste`: uma página protegida por senha, pensada para celular, onde as donas da loja criam conversas (cada uma é uma cliente diferente), mandam mensagens e marcam cada resposta como boa ou com problema. As mensagens passam pelo mesmo `MessageHandler` do WhatsApp (sessão, perfil, resumo, chamado e handoff), mas nada é enviado: o aviso ao atendente aparece na conversa e o encerramento (`#fim`) é simulado por um botão. As anotações ficam no banco (`test_feedback`, apagadas após 90 dias) e aparecem na aba "Anotações". Depois de 10 senhas erradas em 15 minutos, o login fica bloqueado por um tempo. O passo a passo de publicação está em [docs/whatsapp-producao.md](docs/whatsapp-producao.md#0-link-de-testes-para-a-loja-antes-do-whatsapp).
 
 ## Página de demonstração
 

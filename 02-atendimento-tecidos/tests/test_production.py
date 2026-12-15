@@ -1,9 +1,12 @@
 import datetime as dt
+import json
+import shutil
 
 import pytest
 from fastapi.testclient import TestClient
 
 from atendimento_tecidos.config import Settings, load_settings
+from atendimento_tecidos.content import DEFAULT_CONTENT_DIR, get_content
 from atendimento_tecidos.server import create_app
 from atendimento_tecidos.storage import Store
 
@@ -14,7 +17,7 @@ DEMO_ROUTES = [("get", "/"), ("get", "/api/scenarios"), ("get", "/api/test-repor
 def prod_env(tmp_path, monkeypatch):
     monkeypatch.setenv("STORAGE_DIR", str(tmp_path / "data"))
     monkeypatch.setenv("OPENROUTER_API_KEY", "x")
-    for key in ("WHATSAPP_TOKEN", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_APP_SECRET", "WHATSAPP_VERIFY_TOKEN", "ENABLE_DEMO"):
+    for key in ("WHATSAPP_TOKEN", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_APP_SECRET", "WHATSAPP_VERIFY_TOKEN", "ENABLE_DEMO", "TESTE_SENHA"):
         monkeypatch.setenv(key, "")
     return tmp_path / "data"
 
@@ -71,6 +74,26 @@ def test_privacy_page_uses_store_name_and_email():
     assert "{{" not in html
 
 
+def test_privacy_page_without_email_uses_whatsapp(tmp_path, monkeypatch):
+    """Sem emailPrivacidade, /privacidade indica o WhatsApp da loja como contato."""
+    d = tmp_path / "conteudo"
+    shutil.copytree(DEFAULT_CONTENT_DIR, d)
+    loja = json.loads((d / "loja.json").read_text(encoding="utf-8"))
+    loja["emailPrivacidade"] = ""
+    (d / "loja.json").write_text(json.dumps(loja, ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setenv("CONTENT_DIR", str(d))
+    get_content.cache_clear()
+    try:
+        html = TestClient(create_app(graph=object())).get("/privacidade").text
+    finally:
+        monkeypatch.delenv("CONTENT_DIR")
+        get_content.cache_clear()
+    assert "mailto:" not in html
+    assert loja["whatsappLink"] in html
+    assert loja["whatsappExibicao"] in html
+    assert "{{" not in html
+
+
 async def test_startup_purges_old_data(prod_env):
     """Ao subir, o servidor apaga dados com mais de 90 dias."""
     old = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=100)
@@ -119,3 +142,20 @@ async def test_startup_purges_old_conversation_history(prod_env):
     async with AsyncSqliteSaver.from_conn_string(str(prod_env / "checkpoints.db")) as saver:
         assert await saver.aget_tuple({"configurable": {"thread_id": old_thread}}) is None
         assert await saver.aget_tuple({"configurable": {"thread_id": recent_thread}}) is not None
+
+
+def test_test_page_off_by_default_in_production(prod_env):
+    with TestClient(create_app()) as client:
+        assert client.get("/teste").status_code == 404
+
+
+def test_test_page_with_password_in_production(prod_env, monkeypatch):
+    """Com TESTE_SENHA, a produção publica /teste com o fluxo do WhatsApp, mesmo sem as variáveis do WhatsApp."""
+    monkeypatch.setenv("TESTE_SENHA", "senha-da-loja-123")
+    with TestClient(create_app()) as client:
+        assert client.get("/teste").status_code == 200
+        assert client.app.state.sandbox is not None
+        assert client.app.state.handler is None  # WhatsApp continua desligado
+        assert client.post("/teste/api/entrar", json={"senha": "senha-da-loja-123"}).status_code == 204
+        assert client.get("/teste/api/sessao").status_code == 200
+        assert client.post("/webhook").status_code == 404

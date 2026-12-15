@@ -1,0 +1,24 @@
+[
+  {
+    "network": "instagram",
+    "handle": "@lebitextecidos",
+    "url": "https://www.instagram.com/lebitextecidos/",
+    "description": "Novidades de tecidos, cartelas de cores, fichas técnicas e inspirações de moda."
+  },
+  {
+    "network": "shopee",
+    "handle": "Lebitex Tecidos",
+    "url": "https://shopee.com.br/shop/1396372341",
+    "description": "Loja virtual para comprar online e receber em casa."
+  },
+  {
+    "network": "links",
+    "handle": "beacons.ai/lebitex.tecidos",
+    "url": "https://beacons.ai/lebitex.tecidos",
+    "description": "Todos os links da loja: WhatsApp, Shopee e localização das duas lojas."
+  },
+  {
+    "network": "whatsapp",
+    "description": "Atendimento direto para consultar cores, disponibilidade e fazer pedidos."
+  }
+]

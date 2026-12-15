@@ -1,0 +1,566 @@
+[
+  {
+    "id": 1,
+    "name": "Linho Listrado Alta Qualidade 1,40m de largura",
+    "fabricType": "linho",
+    "color": "Várias cores",
+    "usages": [
+      "vestidos",
+      "camisas",
+      "calças",
+      "decoração"
+    ],
+    "pricePerMeter": 26.5,
+    "marketplace": "shopee",
+    "url": "https://shopee.com.br/product/1396372341/23798923070"
+  },
+  {
+    "id": 2,
+    "name": "Linho Listrado Alta Qualidade 1,40m de largura - Fundo Natural",
+    "fabricType": "linho",
+    "color": "Fundo natural, várias cores",
+    "usages": [
+      "vestidos",
+      "camisas",
+      "calças",
+      "decoração"
+    ],
+    "pricePerMeter": 25.0,
+    "marketplace": "shopee",
+    "url": "https://shopee.com.br/product/1396372341/22794428009"
+  },
+  {
+    "id": 3,
+    "name": "Alfaiataria Príncipe de Gales Alta Qualidade 1,60m de largura",
+    "fabricType": "alfaiataria",
+    "color": "Várias cores",
+    "usages": [
+      "calças",
+      "blazers",
+      "saias",
+      "vestidos"
+    ],
+    "pricePerMeter": 25.54,
+    "marketplace": "shopee",
+    "url": "https://shopee.com.br/product/1396372341/58260981559"
+  },
+  {
+    "id": 4,
+    "name": "Cambraia de Linho Alta Qualidade 1,40m de largura",
+    "fabricType": "cambraia de linho",
+    "color": "Várias cores",
+    "usages": [
+      "camisas",
+      "blusas",
+      "vestidos leves"
+    ],
+    "pricePerMeter": 24.74,
+    "marketplace": "shopee",
+    "url": "https://shopee.com.br/product/1396372341/22494441679"
+  },
+  {
+    "id": 5,
+    "name": "Linho Puro 100% Linho Alta Qualidade 1,40m de largura",
+    "fabricType": "linho",
+    "color": "Várias cores",
+    "usages": [
+      "vestidos",
+      "camisas",
+      "calças",
+      "decoração"
+    ],
+    "pricePerMeter": 65.9,
+    "marketplace": "shopee",
+    "url": "https://shopee.com.br/product/1396372341/23794625929"
+  },
+  {
+    "id": 6,
+    "name": "Crepe Duna Poá Bola Alta Qualidade 1,50m de largura",
+    "fabricType": "crepe",
+    "color": "Poá, várias cores",
+    "usages": [
+      "vestidos",
+      "saias",
+      "blusas"
+    ],
+    "pricePerMeter": 18.9,
+    "marketplace": "shopee",
+    "url": "https://shopee.com.br/product/1396372341/22195205044"
+  },
+  {
+    "id": 7,
+    "name": "Linho Misto Viscose Macio Premium 1,40m de Largura",
+    "fabricType": "linho",
+    "color": "Várias cores",
+    "usages": [
+      "vestidos",
+      "camisas",
+      "calças",
+      "decoração"
+    ],
+    "pricePerMeter": 26.0,
+    "marketplace": "shopee",
+    "url": "https://shopee.com.br/product/1396372341/23098928519"
+  },
+  {
+    "id": 8,
+    "name": "Crepe Bubble Estampado Poá Bola Alta Qualidade 1,47m de largura",
+    "fabricType": "crepe",
+    "color": "Poá, várias cores",
+    "usages": [
+      "vestidos",
+      "saias",
+      "blusas"
+    ],
+    "pricePerMeter": 22.0,
+    "marketplace": "shopee",
+    "url": "https://shopee.com.br/product/1396372341/22698943797"
+  },
+  {
+    "id": 9,
+    "name": "Linho Listrado Tie Dye Alta Qualidade 1,40m de largura",
+    "fabricType": "linho",
+    "color": "Várias cores",
+    "usages": [
+      "vestidos",
+      "camisas",
+      "calças",
+      "decoração"
+    ],
+    "pricePerMeter": 24.74,
+    "marketplace": "shopee",
+    "url": "https://shopee.com.br/product/1396372341/58252180508"
+  },
+  {
+    "id": 10,
+    "name": "Linho Estampado Floral Alta Qualidade 1,40m de largura",
+    "fabricType": "linho",
+    "color": "Estampa floral",
+    "usages": [
+      "vestidos",
+      "camisas",
+      "calças",
+      "decoração"
+    ],
+    "pricePerMeter": 26.74,
+    "marketplace": "shopee",
+    "url": "https://shopee.com.br/product/1396372341/23398923429"
+  },
+  {
+    "id": 11,
+    "name": "Linho Risca de Giz Fundo Natural 1,40m de largura",
+    "fabricType": "linho",
+    "color": "Fundo natural, várias cores",
+    "usages": [
+      "vestidos",
+      "camisas",
+      "calças",
+      "decoração"
+    ],
+    "pricePerMeter": 23.9,
+    "marketplace": "shopee",
+    "url": "https://shopee.com.br/product/1396372341/58220030795"
+  },
+  {
+    "id": 12,
+    "name": "Linho Listrado Vermelho Natal Alta Qualidade 1,40m de largura",
+    "fabricType": "linho",
+    "color": "Vermelho",
+    "usages": [
+      "vestidos",
+      "camisas",
+      "calças",
+      "decoração"
+    ],
+    "pricePerMeter": 24.54,
+    "marketplace": "shopee",
+    "url": "https://shopee.com.br/product/1396372341/58224464884"
+  },
+  {
+    "id": 13,
+    "name": "Renda Premium Alta Qualidade 1,50m de largura",
+    "fabricType": "renda",
+    "color": "Várias cores",
+    "usages": [
+      "vestidos",
+      "blusas",
+      "sobreposições"
+    ],
+    "pricePerMeter": 22.0,
+    "marketplace": "shopee",
+    "url": "https://shopee.com.br/product/1396372341/58220426754"
+  },
+  {
+    "id": 14,
+    "name": "Linho Bordado Alta Qualidade 1,27m de largura",
+    "fabricType": "linho",
+    "color": "Várias cores",
+    "usages": [
+      "vestidos",
+      "camisas",
+      "calças",
+      "decoração"
+    ],
+    "pricePerMeter": 33.0,
+    "marketplace": "shopee",
+    "url": "https://shopee.com.br/product/1396372341/22698956463"
+  },
+  {
+    "id": 15,
+    "name": "Lã Batida Premium Alta Qualidade 1,50m de largura",
+    "fabricType": "lã",
+    "color": "Várias cores",
+    "usages": [
+      "casacos",
+      "peças de inverno"
+    ],
+    "pricePerMeter": 33.9,
+    "marketplace": "shopee",
+    "url": "https://shopee.com.br/product/1396372341/58213915194"
+  },
+  {
+    "id": 16,
+    "name": "Bengaline Poá Bola 1,50m de Largura",
+    "fabricType": "bengaline",
+    "color": "Poá, várias cores",
+    "usages": [
+      "calças",
+      "saias",
+      "vestidos"
+    ],
+    "pricePerMeter": 25.0,
+    "marketplace": "shopee",
+    "url": "https://shopee.com.br/product/1396372341/58219234787"
+  },
+  {
+    "id": 17,
+    "name": "Sherpa Pele de Carneiro Alta Qualidade 1,60m de largura",
+    "fabricType": "sherpa",
+    "color": "Várias cores",
+    "usages": [
+      "casacos",
+      "coletes",
+      "forros"
+    ],
+    "pricePerMeter": 23.32,
+    "marketplace": "shopee",
+    "url": "https://shopee.com.br/product/1396372341/58260480650"
+  },
+  {
+    "id": 18,
+    "name": "Linho Natural Macio Premium 1,40m de Largura",
+    "fabricType": "linho",
+    "color": "Várias cores",
+    "usages": [
+      "vestidos",
+      "camisas",
+      "calças",
+      "decoração"
+    ],
+    "pricePerMeter": 25.0,
+    "marketplace": "shopee",
+    "url": "https://shopee.com.br/product/1396372341/58272408767"
+  },
+  {
+    "id": 19,
+    "name": "Linho Listrado Azul Bebê Alta Qualidade 1,40m de largura - Fundo Off White",
+    "fabricType": "linho",
+    "color": "Azul bebê",
+    "usages": [
+      "vestidos",
+      "camisas",
+      "calças",
+      "decoração"
+    ],
+    "pricePerMeter": 25.0,
+    "marketplace": "shopee",
+    "url": "https://shopee.com.br/product/1396372341/58215950561"
+  },
+  {
+    "id": 20,
+    "name": "Crepe Bubble Estampado Poá Bola Alta Qualidade 1,47m de largura",
+    "fabricType": "crepe",
+    "color": "Poá, várias cores",
+    "usages": [
+      "vestidos",
+      "saias",
+      "blusas"
+    ],
+    "pricePerMeter": 22.0,
+    "marketplace": "shopee",
+    "url": "https://shopee.com.br/product/1396372341/58265149795"
+  },
+  {
+    "id": 21,
+    "name": "Linho Maquinetado Alta Qualidade 1,40m de largura",
+    "fabricType": "linho",
+    "color": "Várias cores",
+    "usages": [
+      "vestidos",
+      "camisas",
+      "calças",
+      "decoração"
+    ],
+    "pricePerMeter": 25.0,
+    "marketplace": "shopee",
+    "url": "https://shopee.com.br/product/1396372341/58271860790"
+  },
+  {
+    "id": 22,
+    "name": "Oxford Listrado Alta Qualidade 1,50m de largura",
+    "fabricType": "oxford",
+    "color": "Várias cores",
+    "usages": [
+      "uniformes",
+      "toalhas de mesa",
+      "camisas"
+    ],
+    "pricePerMeter": 18.9,
+    "marketplace": "shopee",
+    "url": "https://shopee.com.br/product/1396372341/58266995807"
+  },
+  {
+    "id": 23,
+    "name": "Bengaline Estampado Poá Bola 1,50m de Largura",
+    "fabricType": "bengaline",
+    "color": "Poá, várias cores",
+    "usages": [
+      "calças",
+      "saias",
+      "vestidos"
+    ],
+    "pricePerMeter": 21.9,
+    "marketplace": "shopee",
+    "url": "https://shopee.com.br/product/1396372341/58215751817"
+  },
+  {
+    "id": 24,
+    "name": "Renda Verde Flor Premium Alta Qualidade 1,50m de largura",
+    "fabricType": "renda",
+    "color": "Verde",
+    "usages": [
+      "vestidos",
+      "blusas",
+      "sobreposições"
+    ],
+    "pricePerMeter": 22.0,
+    "marketplace": "shopee",
+    "url": "https://shopee.com.br/product/1396372341/58274479028"
+  },
+  {
+    "id": 25,
+    "name": "Alfaiataria Listrada Two Way Alta Qualidade 1,50m de largura",
+    "fabricType": "alfaiataria",
+    "color": "Várias cores",
+    "usages": [
+      "calças",
+      "blazers",
+      "saias",
+      "vestidos"
+    ],
+    "pricePerMeter": 22.0,
+    "marketplace": "shopee",
+    "url": "https://shopee.com.br/product/1396372341/22095205119"
+  },
+  {
+    "id": 26,
+    "name": "Alfaiataria Barbie Estampa Premium 1,50m de largura",
+    "fabricType": "alfaiataria",
+    "color": "Várias cores",
+    "usages": [
+      "calças",
+      "blazers",
+      "saias",
+      "vestidos"
+    ],
+    "pricePerMeter": 23.94,
+    "marketplace": "shopee",
+    "url": "https://shopee.com.br/product/1396372341/58274478980"
+  },
+  {
+    "id": 27,
+    "name": "Chambray Tencel Alta Qualidade 1,50m de largura",
+    "fabricType": "chambray",
+    "color": "Várias cores",
+    "usages": [
+      "camisas",
+      "vestidos",
+      "calças"
+    ],
+    "pricePerMeter": 24.74,
+    "marketplace": "shopee",
+    "url": "https://shopee.com.br/product/1396372341/22394460005"
+  },
+  {
+    "id": 28,
+    "name": "Linho Risca de Giz Alta Qualidade 1,40m de largura",
+    "fabricType": "linho",
+    "color": "Várias cores",
+    "usages": [
+      "vestidos",
+      "camisas",
+      "calças",
+      "decoração"
+    ],
+    "pricePerMeter": 23.9,
+    "marketplace": "shopee",
+    "url": "https://shopee.com.br/product/1396372341/23294434914"
+  },
+  {
+    "id": 29,
+    "name": "Musseline Chiffon Toque de Seda Alta Qualidade 1,50m de largura",
+    "fabricType": "chiffon",
+    "color": "Várias cores",
+    "usages": [
+      "vestidos de festa",
+      "blusas",
+      "saias"
+    ],
+    "pricePerMeter": 23.56,
+    "marketplace": "shopee",
+    "url": "https://shopee.com.br/product/1396372341/19298317046"
+  },
+  {
+    "id": 30,
+    "name": "Lãzinha Premium Alta Qualidade 1,60m de largura",
+    "fabricType": "lã",
+    "color": "Várias cores",
+    "usages": [
+      "casacos",
+      "peças de inverno"
+    ],
+    "pricePerMeter": 27.6,
+    "marketplace": "shopee",
+    "url": "https://shopee.com.br/product/1396372341/58262612486"
+  },
+  {
+    "id": 31,
+    "name": "Alfaiataria Barbie Lisa Premium Alta Qualidade 1,50m de largura",
+    "fabricType": "alfaiataria",
+    "color": "Várias cores",
+    "usages": [
+      "calças",
+      "blazers",
+      "saias",
+      "vestidos"
+    ],
+    "pricePerMeter": 18.0,
+    "marketplace": "shopee",
+    "url": "https://shopee.com.br/product/1396372341/58274482320"
+  },
+  {
+    "id": 32,
+    "name": "Renda Verde Flor Pequena Premium Alta Qualidade 1,50m de largura",
+    "fabricType": "renda",
+    "color": "Verde",
+    "usages": [
+      "vestidos",
+      "blusas",
+      "sobreposições"
+    ],
+    "pricePerMeter": 22.0,
+    "marketplace": "shopee",
+    "url": "https://shopee.com.br/product/1396372341/58224470734"
+  },
+  {
+    "id": 33,
+    "name": "Alfaiataria Barbie Estampa Onça Premium 1,50m de largura",
+    "fabricType": "alfaiataria",
+    "color": "Estampa de onça",
+    "usages": [
+      "calças",
+      "blazers",
+      "saias",
+      "vestidos"
+    ],
+    "pricePerMeter": 23.94,
+    "marketplace": "shopee",
+    "url": "https://shopee.com.br/product/1396372341/58224470611"
+  },
+  {
+    "id": 34,
+    "name": "Renda Azul Marinho Premium Alta Qualidade 1,50m de largura",
+    "fabricType": "renda",
+    "color": "Azul marinho",
+    "usages": [
+      "vestidos",
+      "blusas",
+      "sobreposições"
+    ],
+    "pricePerMeter": 22.0,
+    "marketplace": "shopee",
+    "url": "https://shopee.com.br/product/1396372341/58224470761"
+  },
+  {
+    "id": 35,
+    "name": "Tactel Vermelho Natal Alta Qualidade 1,50m de largura",
+    "fabricType": "tactel",
+    "color": "Vermelho",
+    "usages": [
+      "shorts",
+      "roupas esportivas",
+      "forros"
+    ],
+    "pricePerMeter": 16.86,
+    "marketplace": "shopee",
+    "url": "https://shopee.com.br/product/1396372341/58274478963"
+  },
+  {
+    "id": 36,
+    "name": "Oxford Premium Alta Qualidade 1,50m de largura",
+    "fabricType": "oxford",
+    "color": "Várias cores",
+    "usages": [
+      "uniformes",
+      "toalhas de mesa",
+      "camisas"
+    ],
+    "pricePerMeter": 14.5,
+    "marketplace": "shopee",
+    "url": "https://shopee.com.br/product/1396372341/58212628431"
+  },
+  {
+    "id": 37,
+    "name": "Pele de Onça Alta Qualidade 1,50m de largura",
+    "fabricType": "pelúcia estampada",
+    "color": "Estampa de onça",
+    "usages": [
+      "casacos",
+      "acessórios",
+      "decoração"
+    ],
+    "pricePerMeter": 24.74,
+    "marketplace": "shopee",
+    "url": "https://shopee.com.br/product/1396372341/23898918802"
+  },
+  {
+    "id": 38,
+    "name": "Alfaiataria Estampa Onça 1,50m de largura",
+    "fabricType": "alfaiataria",
+    "color": "Estampa de onça",
+    "usages": [
+      "calças",
+      "blazers",
+      "saias",
+      "vestidos"
+    ],
+    "pricePerMeter": 23.94,
+    "marketplace": "shopee",
+    "url": "https://shopee.com.br/product/1396372341/58274478876"
+  },
+  {
+    "id": 39,
+    "name": "Alfaiataria Sensoriale Marrant Risca de Giz Premium Alta Qualidade",
+    "fabricType": "alfaiataria",
+    "color": "Várias cores",
+    "usages": [
+      "calças",
+      "blazers",
+      "saias",
+      "vestidos"
+    ],
+    "pricePerMeter": 14.0,
+    "marketplace": "shopee",
+    "url": "https://shopee.com.br/product/1396372341/58206741767"
+  }
+]

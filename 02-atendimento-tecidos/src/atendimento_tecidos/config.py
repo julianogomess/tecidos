@@ -18,6 +18,36 @@ class Config:
     temperature: float = 0.7
 
 
+# Modelos pagos e baratos com structured_outputs, escolhidos em benchmark
+# (5 cenários da demo + 4 casos extras, 3 rodadas, 27/27 acertos cada).
+# Custo aproximado: menos de US$ 0,001 por mensagem do chat.
+# O OpenRouter usa os seguintes como fallback se o primeiro falhar.
+PAID_MODELS = [
+    "openai/gpt-oss-20b",
+    "meta-llama/llama-3.1-8b-instruct",
+    "upstage/solar-mini-4-5",
+]
+# O OpenRouter recusa a lista `models` com mais de 3 itens.
+MAX_MODELS = 3
+
+
+def build_models(free_model: str) -> list[str]:
+    """Lista de fallback: o modelo gratuito (se houver) primeiro, depois os pagos.
+
+    Quando o gratuito estoura o limite (429) ou falha, o OpenRouter passa sozinho
+    para o próximo da lista, que é pago.
+    """
+    free_model = free_model.strip()
+    if not free_model:
+        return list(PAID_MODELS)
+    if not free_model.endswith(":free"):
+        raise ValueError(
+            f"MODELO_GRATIS deve ser um modelo gratuito do OpenRouter, terminado em ':free' "
+            f"(recebi {free_model!r}). Exemplo: z-ai/glm-5.3:free"
+        )
+    return [free_model, *PAID_MODELS][:MAX_MODELS]
+
+
 def load_config() -> Config:
     # Usa os certificados do sistema operacional (ex.: CA corporativa/antivírus)
     # em vez do bundle do certifi, sem desligar a verificação TLS.
@@ -30,15 +60,7 @@ def load_config() -> Config:
         api_key=api_key or "",
         http_referer="",
         x_title="Tecidos Aurora - Atendimento",
-        models=[
-            # Modelos pagos e baratos com structured_outputs, escolhidos em benchmark
-            # (5 cenários da demo + 4 casos extras, 3 rodadas, 27/27 acertos cada).
-            # Custo aproximado: menos de US$ 0,001 por mensagem do chat.
-            # O OpenRouter usa os seguintes como fallback se o primeiro falhar.
-            "openai/gpt-oss-20b",
-            "meta-llama/llama-3.1-8b-instruct",
-            "upstage/solar-mini-4-5",
-        ],
+        models=build_models(os.environ.get("MODELO_GRATIS", "")),
         provider={"sort": {"by": "throughput", "partition": "none"}},
         temperature=0.7,
     )
@@ -117,6 +139,7 @@ class Settings:
     rate_limit_per_hour: int = 30
     storage_dir: str = "var"
     enable_demo: bool = False
+    test_password: str = ""  # TESTE_SENHA: liga a página de testes /teste
 
 
 def _int_env(name: str, default: int) -> int:
@@ -132,9 +155,16 @@ def _int_env(name: str, default: int) -> int:
     return value
 
 
+MIN_TEST_PASSWORD = 8
+
+
 def load_settings() -> Settings:
     load_dotenv()
+    test_password = os.environ.get("TESTE_SENHA", "").strip()
+    if test_password and len(test_password) < MIN_TEST_PASSWORD:
+        raise ValueError(f"TESTE_SENHA precisa de pelo menos {MIN_TEST_PASSWORD} caracteres")
     return Settings(
+        test_password=test_password,
         session_timeout_hours=_int_env("SESSION_TIMEOUT_HOURS", 12),
         handoff_hours=_int_env("HANDOFF_HOURS", 24),
         rate_limit_per_hour=_int_env("RATE_LIMIT_PER_HOUR", 30),
