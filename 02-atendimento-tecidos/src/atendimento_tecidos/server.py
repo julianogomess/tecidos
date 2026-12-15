@@ -36,7 +36,9 @@ async def _production_lifespan(app: FastAPI):
     """Abre banco e checkpointer, monta o grafo com memória e, se houver config, o WhatsApp."""
     from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
-    from atendimento_tecidos.config import load_staff
+    from atendimento_tecidos.config import load_config, load_staff
+    from atendimento_tecidos.services.openrouter_service import OpenRouterService
+    from atendimento_tecidos.services.summarizer import ConversationSummarizer
     from atendimento_tecidos.graph.factory import build_graph
     from atendimento_tecidos.services.whatsapp_client import WhatsAppClient
     from atendimento_tecidos.storage import Store
@@ -60,7 +62,8 @@ async def _production_lifespan(app: FastAPI):
         if config is not None:
             client = WhatsAppClient(config)
             stack.push_async_callback(client.aclose)
-            app.state.handler = MessageHandler(app.state.graph, store, client, staff, settings)
+            summarizer = ConversationSummarizer(OpenRouterService(load_config()), store)
+            app.state.handler = MessageHandler(app.state.graph, store, client, staff, settings, summarizer)
             logger.info("📱 WhatsApp webhook ready at /webhook")
         yield
 

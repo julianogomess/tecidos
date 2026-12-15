@@ -1,0 +1,25 @@
+_MARKETPLACES = {"mercado_livre": "no Mercado Livre", "shopee": "na Shopee"}
+
+
+def _price(value: float) -> str:
+    if float(value).is_integer():
+        return f"R$ {int(value)}"
+    return "R$ " + f"{value:.2f}".replace(".", ",")
+
+
+def interest_from_turn(state: dict) -> str | None:
+    """Resumo curto do que a cliente buscou neste turno (só em buscas de produto)."""
+    if state.get("intent") != "product_recommendation":
+        return None
+    parts = []
+    if state.get("fabricType"):
+        parts.append(state["fabricType"])
+    if state.get("color"):
+        parts.append(f"cor {state['color']}")
+    if state.get("maxPrice"):
+        parts.append(f"até {_price(state['maxPrice'])}/m")
+    if state.get("usage"):
+        parts.append(f"para {state['usage']}")
+    if state.get("marketplace") in _MARKETPLACES:
+        parts.append(_MARKETPLACES[state["marketplace"]])
+    return ", ".join(parts) or None

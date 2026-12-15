@@ -296,3 +296,58 @@ def test_incomplete_whatsapp_config_fails(monkeypatch):
         monkeypatch.setenv(key, "")
     with pytest.raises(ValueError, match="WHATSAPP_APP_SECRET"):
         load_whatsapp_config()
+
+
+async def test_handler_loads_profile_and_updates_interest(store):
+    """O perfil salvo vai para o grafo e a busca de produto vira interesse no perfil."""
+    seen = []
+
+    class RecordingGraph:
+        async def ainvoke(self, state, config):
+            seen.append(state.get("customerProfile"))
+            return {"messages": [AIMessage("Separei linhos.")], "intent": "product_recommendation",
+                    "fabricType": "linho", "maxPrice": 50.0, "customerName": "Ana Paula"}
+
+    await store.update_profile(CUSTOMER, name="Ana", notes="Reformando a sala")
+    handler, _ = _handler(store, graph=RecordingGraph())
+    await handler.handle(_text("quero linho até 50"))
+    assert seen[0]["name"] == "Ana" and seen[0]["notes"] == "Reformando a sala"
+    profile = await store.get_profile(CUSTOMER)
+    assert profile["interests"] == ["linho, até R$ 50/m"]
+    assert profile["name"] == "Ana Paula"
+
+
+async def test_handler_summarizes_after_reply(store):
+    """O resumo roda depois de a resposta ser enviada, com a sessão e o telefone da cliente."""
+    events = []
+
+    class SpySummarizer:
+        async def maybe_summarize(self, graph, thread_id, phone):
+            events.append(("summarize", thread_id, phone, len(whatsapp.texts)))
+            return True
+
+    whatsapp = FakeWhatsApp()
+    handler, _ = _handler(store, whatsapp=whatsapp)
+    handler._summarizer = SpySummarizer()
+    await handler.handle(_text("oi"))
+    assert events == [("summarize", f"{CUSTOMER}:1", CUSTOMER, 1)]
+
+
+async def test_profile_failure_does_not_block_reply(store):
+    """Erro ao ler ou salvar o perfil não impede a resposta."""
+    class BrokenProfileStore:
+        def __init__(self, inner):
+            self._inner = inner
+
+        def __getattr__(self, name):
+            return getattr(self._inner, name)
+
+        async def get_profile(self, phone):
+            raise RuntimeError("db")
+
+        async def update_profile(self, phone, **kw):
+            raise RuntimeError("db")
+
+    handler, whatsapp = _handler(BrokenProfileStore(store))
+    await handler.handle(_text("oi"))
+    assert whatsapp.texts == [(CUSTOMER, REPLY)]

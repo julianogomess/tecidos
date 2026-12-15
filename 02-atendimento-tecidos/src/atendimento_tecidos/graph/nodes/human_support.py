@@ -15,7 +15,11 @@ REQUIRED_FIELDS = [
 def create_human_support_node(service):
     async def human_support(state: GraphState) -> dict:
         logger.info("🎧 Opening human support ticket...")
-        name = (state.get("customerName") or "").strip() or (state.get("profileName") or "").strip()
+        saved = (state.get("customerProfile") or {}).get("name")
+        name = next(
+            (n.strip() for n in (state.get("customerName"), saved, state.get("profileName")) if n and n.strip()),
+            "",
+        )
         errors = missing_required_fields({**state, "customerName": name}, REQUIRED_FIELDS)
         if errors:
             message = ", ".join(errors)

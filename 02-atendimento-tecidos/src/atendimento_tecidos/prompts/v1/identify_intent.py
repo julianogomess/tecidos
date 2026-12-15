@@ -137,15 +137,23 @@ def get_system_prompt() -> str:
     )
 
 
-def get_user_prompt_template(question: str, history: list[dict] | None = None) -> str:
+def get_user_prompt_template(
+    question: str,
+    history: list[dict] | None = None,
+    profile: dict | None = None,
+    summary: dict | None = None,
+) -> str:
     return json.dumps(
         {
             "question": question,
             "history": history or [],
+            "conversationSummary": summary,
+            "customerProfile": profile,
             "instructions": [
                 "Analise a mensagem atual (question) para determinar a intenção do cliente",
                 "Use history (mensagens anteriores da conversa, da mais antiga para a mais recente) para entender respostas curtas e continuações: se o cliente está completando um pedido anterior (ex.: 'até 50 reais' depois de 'quero linho'), mantenha a intenção e repita os detalhes que continuam valendo",
                 "Se a mensagem atual muda de assunto, ignore os detalhes anteriores",
+                "conversationSummary resume a parte antiga desta conversa e customerProfile traz o que já sabemos da cliente de conversas anteriores; use-os só para entender continuações, nunca para inventar um pedido que a mensagem atual não faz",
                 "Extraia apenas os detalhes presentes na mensagem atual ou que continuam valendo da conversa",
                 "Use somente valores existentes no catálogo, nos tópicos de FAQ e nas redes sociais",
                 "Deixe null os campos não mencionados",

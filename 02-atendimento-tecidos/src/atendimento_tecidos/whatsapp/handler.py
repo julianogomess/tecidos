@@ -15,6 +15,7 @@ from atendimento_tecidos.texts import (
     staff_closed,
     staff_not_found,
 )
+from atendimento_tecidos.utils.profile import interest_from_turn
 from atendimento_tecidos.whatsapp.formatting import mask_phone, to_whatsapp
 from atendimento_tecidos.whatsapp.parsing import IncomingMessage
 from atendimento_tecidos.whatsapp.staff import find_staff, parse_staff_command, template_param
@@ -27,12 +28,13 @@ logger = logging.getLogger(__name__)
 class MessageHandler:
     """Processa uma mensagem recebida: dedupe, limites, grafo e resposta no WhatsApp."""
 
-    def __init__(self, graph, store, whatsapp, staff: list[dict], settings: Settings) -> None:
+    def __init__(self, graph, store, whatsapp, staff: list[dict], settings: Settings, summarizer=None) -> None:
         self._graph = graph
         self._store = store
         self._whatsapp = whatsapp
         self._staff = staff
         self._settings = settings
+        self._summarizer = summarizer
         self._locks: dict[str, asyncio.Lock] = {}
 
     async def _send(self, to: str, text: str) -> None:
@@ -70,11 +72,14 @@ class MessageHandler:
             if handoff is not None:
                 await self._handoff_notice(msg.wa_id, handoff, who)
                 return
-            result = await self._answer(msg)
+            thread_id, result = await self._answer(msg, who)
             await self._send(msg.wa_id, result["messages"][-1].content)
             logger.info("📤 Reply sent to %s", who)
             if result.get("intent") == "human_support" and result.get("actionSuccess"):
                 await self._start_handoff(msg.wa_id, result["actionData"], who)
+            await self._remember(msg.wa_id, result, who)
+            if self._summarizer is not None:
+                await self._summarizer.maybe_summarize(self._graph, thread_id, msg.wa_id)
         except Exception as exc:  # noqa: BLE001
             logger.error("❌ Error handling message from %s: %s", who, exc)
             try:
@@ -120,14 +125,31 @@ class MessageHandler:
             await self._store.set_ticket_notified(protocol, False)
             logger.error("❌ Could not notify attendant about %s: %s", protocol, exc)
 
-    async def _answer(self, msg: IncomingMessage) -> dict:
+    async def _load_profile(self, phone: str, who: str) -> dict | None:
+        try:
+            return await self._store.get_profile(phone)
+        except Exception as exc:  # noqa: BLE001
+            logger.error("❌ Could not load profile of %s: %s", who, exc)
+            return None
+
+    async def _remember(self, phone: str, result: dict, who: str) -> None:
+        """Guarda no perfil o nome e o interesse deste turno (sem chamar o modelo)."""
+        try:
+            await self._store.update_profile(
+                phone, name=result.get("customerName"), interest=interest_from_turn(result)
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.error("❌ Could not update profile of %s: %s", who, exc)
+
+    async def _answer(self, msg: IncomingMessage, who: str) -> tuple[str, dict]:
         thread_id = await self._store.session_thread(msg.wa_id, self._settings.session_timeout_hours)
         result = await self._graph.ainvoke(
             {
                 "messages": [HumanMessage(msg.text)],
                 "customerPhone": msg.wa_id,
                 "profileName": msg.profile_name or "",
+                "customerProfile": await self._load_profile(msg.wa_id, who),
             },
             {"configurable": {"thread_id": thread_id}},
         )
-        return result
+        return thread_id, result

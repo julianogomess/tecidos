@@ -2,10 +2,15 @@
 
 import asyncio
 import datetime as dt
+import json
 from collections.abc import Callable
 from pathlib import Path
 
 import aiosqlite
+
+from atendimento_tecidos.utils.text import normalize
+
+MAX_INTERESTS = 5
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS seen_messages (id TEXT PRIMARY KEY, at TEXT NOT NULL);
@@ -23,6 +28,10 @@ CREATE TABLE IF NOT EXISTS sessions (phone TEXT PRIMARY KEY, n INTEGER NOT NULL,
 CREATE TABLE IF NOT EXISTS rate_events (phone TEXT NOT NULL, at TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS rate_events_phone_at ON rate_events (phone, at);
 CREATE TABLE IF NOT EXISTS flags (key TEXT PRIMARY KEY, at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS customer_profiles (
+    phone TEXT PRIMARY KEY, name TEXT, interests TEXT NOT NULL DEFAULT '[]', notes TEXT,
+    updated_at TEXT NOT NULL
+);
 """
 
 
@@ -188,12 +197,48 @@ class Store:
             await self._db.commit()
             return True
 
+    async def get_profile(self, phone: str) -> dict | None:
+        async with self._db.execute(
+            "SELECT name, interests, notes FROM customer_profiles WHERE phone = ?", (phone,)
+        ) as cur:
+            row = await cur.fetchone()
+        if row is None:
+            return None
+        async with self._db.execute(
+            "SELECT protocol FROM tickets WHERE customer_phone = ? ORDER BY rowid DESC LIMIT 3", (phone,)
+        ) as cur:
+            tickets = [r[0] for r in await cur.fetchall()]
+        return {"name": row[0], "interests": json.loads(row[1]), "notes": row[2], "recentTickets": tickets}
+
+    async def update_profile(
+        self, phone: str, *, name: str | None = None, interest: str | None = None, notes: str | None = None
+    ) -> None:
+        """Junta dados ao perfil: valores vazios não apagam; interesses mais recentes primeiro."""
+        name, interest, notes = (v.strip() if isinstance(v, str) and v.strip() else None for v in (name, interest, notes))
+        async with self._lock:
+            async with self._db.execute(
+                "SELECT name, interests, notes FROM customer_profiles WHERE phone = ?", (phone,)
+            ) as cur:
+                row = await cur.fetchone()
+            old_name, interests, old_notes = (row[0], json.loads(row[1]), row[2]) if row else (None, [], None)
+            if interest:
+                key = normalize(interest)
+                interests = [interest, *[i for i in interests if normalize(i) != key]][:MAX_INTERESTS]
+            await self._db.execute(
+                "INSERT OR REPLACE INTO customer_profiles (phone, name, interests, notes, updated_at) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (phone, name or old_name, json.dumps(interests, ensure_ascii=False), notes or old_notes,
+                 _iso(self._now())),
+            )
+            await self._db.commit()
+
     async def purge_older_than(self, days: int = 90) -> None:
         cutoff = _iso(self._now() - dt.timedelta(days=days))
         async with self._lock:
             for table, column in (
                 ("seen_messages", "at"), ("sessions", "last_seen"), ("rate_events", "at"),
                 ("flags", "at"), ("tickets", "created_at"), ("handoffs", "expires_at"),
+                ("customer_profiles", "updated_at"),
             ):
                 await self._db.execute(f"DELETE FROM {table} WHERE {column} < ?", (cutoff,))
             await self._db.commit()

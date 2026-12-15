@@ -103,6 +103,12 @@ Com as variáveis `WHATSAPP_*` preenchidas (veja `.env.example`), o servidor exp
 
 Cada mensagem passa por: deduplicação (a Meta reenvia) → limite de mensagens por hora → texto fixo para áudio/imagem → grafo com memória (sessão por telefone, renovada após `SESSION_TIMEOUT_HOURS` sem mensagens) → resposta no formato do WhatsApp, dividida se passar de 4096 caracteres. Mensagens do mesmo cliente são processadas uma de cada vez. Os logs mostram só os 4 últimos dígitos do telefone e nunca o texto das mensagens.
 
+### Memória: resumo e perfil da cliente
+
+- **Resumo de conversas longas:** quando uma sessão passa de 12 mensagens guardadas, as mais antigas são resumidas pelo modelo (nome, interesses, pendências e contexto) e só as 4 mais recentes ficam; o resumo vai para os prompts e é juntado ao anterior no próximo resumo. Ele roda depois de a resposta ser enviada, então a cliente não espera por ele; se falhar, a conversa segue intacta.
+- **Perfil da cliente (entre sessões):** por telefone, guarda nome, os últimos 5 interesses de busca, as observações do último resumo e os 3 protocolos mais recentes. É atualizado a cada mensagem sem chamar o modelo e carregado em toda mensagem, inclusive numa sessão nova, para personalizar o atendimento ("Oi, Ana! Ainda procurando linho para as cortinas?"). No chamado, o nome segue a ordem: o que a cliente disse → nome do perfil → nome do WhatsApp.
+- Perfis sem atualização há mais de 90 dias são apagados; a página `/privacidade` descreve o perfil.
+
 ### Chamados, aviso à equipe e handoff
 
 - Quando o cliente pede um atendente, o chamado é aberto (sem nome na mensagem, usa o nome do perfil do WhatsApp) e o atendente da vez (rodízio sobre `EQUIPE_JSON`) recebe o template `novo_chamado` com protocolo, nome, assunto e o link `https://wa.me/<cliente>`. Se o aviso falhar, o cliente ainda recebe a confirmação e o erro vai para o log.

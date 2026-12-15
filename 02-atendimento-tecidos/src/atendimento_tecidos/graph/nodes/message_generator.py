@@ -61,6 +61,8 @@ def create_message_generator_node(llm):
                     "details": details,
                     "question": messages[-1].text if messages else None,
                     "history": recent_history(messages),
+                    "conversationSummary": state.get("conversationSummary"),
+                    "customerProfile": state.get("customerProfile"),
                 }),
                 MessageSchema,
             )

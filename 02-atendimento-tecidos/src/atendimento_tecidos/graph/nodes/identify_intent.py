@@ -30,7 +30,12 @@ def create_identify_intent_node(llm):
             question = messages[-1].text
             result = await llm.generate_structured(
                 get_system_prompt(),
-                get_user_prompt_template(question, recent_history(messages)),
+                get_user_prompt_template(
+                    question,
+                    recent_history(messages),
+                    state.get("customerProfile"),
+                    state.get("conversationSummary"),
+                ),
                 IntentSchema,
             )
             if not result.success:
