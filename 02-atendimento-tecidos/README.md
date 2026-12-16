@@ -47,6 +47,14 @@ Desligado por padrão. Com `GUARDRAIL_ATIVO=true` no `.env`, cada mensagem da cl
 
 Custo: uma chamada paga a mais por mensagem (3 em vez de 2). Desligado, o grafo nem tem o nó, e nada muda no custo. Gírias e reclamações devem passar; se notar bloqueios indevidos, ajuste a política em `services/guardrail_service.py`.
 
+Para avaliar com o modelo real (gasta alguns centavos de dólar, funciona com o validador ligado ou não):
+
+```bash
+uv run pytest -m e2e tests/test_guardrail_e2e.py
+```
+
+O teste manda mensagens normais (que precisam passar) e tentativas de injection (que precisam ser barradas). Quando aparecer um bloqueio indevido no log (`Message blocked by guardrail`), acrescente a mensagem à lista `SAFE` do teste antes de mexer na política.
+
 ## Conteúdo da loja
 
 Os dados da loja ficam em 4 arquivos JSON. Sem configuração, o app usa a loja fictícia de `src/atendimento_tecidos/content_default/`. Para usar os dados reais:
