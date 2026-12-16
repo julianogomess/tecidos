@@ -18,7 +18,8 @@ const APP_DIR = "02-atendimento-tecidos";
 
 export default defineRailway(() => {
   // banco SQLite: chamados, sessões, memória das conversas e anotações da página de testes
-  const data = volume("atendimento-dados", { sizeMB: 1024 });
+  // nome e tamanho iguais aos do volume criado no Railway: mudar o nome faria o plano recriá-lo (vazio)
+  const data = volume("tecidos-volume", { sizeMB: 500, region: "iad" });
 
   const atendimento = service("tecidos", {
     source: github("julianogomess/tecidos", { branch: "main", rootDirectory: APP_DIR }),
@@ -48,5 +49,5 @@ export default defineRailway(() => {
     },
   });
 
-  return project("lebitex-atendimento", { resources: [atendimento, data] });
+  return project("Tecidos", { resources: [atendimento, data] });
 });
