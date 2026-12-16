@@ -34,7 +34,7 @@ def _scenario(state: GraphState) -> str:
     return f"{intent}_{'success' if state.get('actionSuccess') else 'error'}"
 
 
-def _reply(state: GraphState, text: str) -> dict:
+def reply(state: GraphState, text: str) -> dict:
     """Acrescenta a resposta e remove o que passar das mensagens guardadas."""
     messages = state.get("messages", [])
     excess = len(messages) + 1 - MAX_STORED_MESSAGES
@@ -68,11 +68,11 @@ def create_message_generator_node(llm):
             )
             if not result.success:
                 logger.info("⚠️  Message generation failed: %s", result.error)
-                return _reply(state, "Desculpe, errei!")
+                return reply(state, "Desculpe, errei!")
             logger.info("✅ Message generated (%d chars)", len(result.data.message))
-            return _reply(state, result.data.message)
+            return reply(state, result.data.message)
         except Exception as exc:  # noqa: BLE001
             logger.error("❌ Error in messageGenerator node: %s", exc)
-            return _reply(state, GENERIC_ERROR_MESSAGE)
+            return reply(state, GENERIC_ERROR_MESSAGE)
 
     return message_generator

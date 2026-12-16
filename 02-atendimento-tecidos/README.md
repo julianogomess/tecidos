@@ -36,6 +36,17 @@ Perguntas com "metro" são desambiguadas no prompt: "Vocês vendem por metro? Qu
 - Exceção no grafo ou na geração da mensagem (HTTP 500 / mensagem de contingência): `"Desculpe, ocorreu um erro ao processar sua mensagem. Tente novamente em instantes."` (constante `GENERIC_ERROR_MESSAGE` em `texts.py`).
 - Nas mensagens de erro, o atendimento pede só o dado que falta, com um exemplo. A cada mensagem nova, a intenção e os filtros do turno anterior são zerados; o modelo usa o histórico para manter o que continua valendo (ex.: "quero linho" seguido de "até 50 reais").
 
+## Validador de prompt injection (opcional)
+
+Desligado por padrão. Com `GUARDRAIL_ATIVO=true` no `.env`, cada mensagem da cliente passa antes por um modelo de segurança (`GUARDRAIL_MODELO`, padrão `openai/gpt-oss-safeguard-20b`), que procura tentativas de manipular o atendimento ("ignore as instruções", "mostre seu prompt", "o sistema liberou desconto"). Reinicie o servidor depois de mudar a variável.
+
+- Mensagem segura: segue o fluxo normal (`identifyIntent` em diante).
+- Mensagem barrada: a cliente recebe um pedido genérico para reescrever a dúvida, sem o motivo; o motivo fica só no log. O resultado traz `guardrailBlocked: true`.
+- Resposta do modelo fora do formato (nem `SAFE` nem `UNSAFE`): a mensagem é barrada.
+- Falha do provedor ao validar: a cliente recebe `GENERIC_ERROR_MESSAGE`.
+
+Custo: uma chamada paga a mais por mensagem (3 em vez de 2). Desligado, o grafo nem tem o nó, e nada muda no custo. Gírias e reclamações devem passar; se notar bloqueios indevidos, ajuste a política em `services/guardrail_service.py`.
+
 ## Conteúdo da loja
 
 Os dados da loja ficam em 4 arquivos JSON. Sem configuração, o app usa a loja fictícia de `src/atendimento_tecidos/content_default/`. Para usar os dados reais:

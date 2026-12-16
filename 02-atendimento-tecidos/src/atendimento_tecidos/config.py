@@ -7,6 +7,14 @@ from dataclasses import dataclass, field
 import truststore
 from dotenv import load_dotenv
 
+# Modelo do validador de prompt injection (GUARDRAIL_MODELO troca).
+DEFAULT_GUARDRAIL_MODEL = "openai/gpt-oss-safeguard-20b"
+_TRUE_VALUES = ("true", "1", "sim")
+
+
+def _env_flag(name: str) -> bool:
+    return os.environ.get(name, "").strip().lower() in _TRUE_VALUES
+
 
 @dataclass
 class Config:
@@ -16,6 +24,9 @@ class Config:
     models: list[str]
     provider: dict = field(default_factory=dict)
     temperature: float = 0.7
+    # validador de prompt injection: desligado por padrão (GUARDRAIL_ATIVO liga)
+    guardrail_enabled: bool = False
+    guardrail_model: str = DEFAULT_GUARDRAIL_MODEL
 
 
 # Modelos pagos e baratos com structured_outputs, escolhidos em benchmark
@@ -63,6 +74,8 @@ def load_config() -> Config:
         models=build_models(os.environ.get("MODELO_GRATIS", "")),
         provider={"sort": {"by": "throughput", "partition": "none"}},
         temperature=0.7,
+        guardrail_enabled=_env_flag("GUARDRAIL_ATIVO"),
+        guardrail_model=os.environ.get("GUARDRAIL_MODELO", "").strip() or DEFAULT_GUARDRAIL_MODEL,
     )
 
 
@@ -169,5 +182,5 @@ def load_settings() -> Settings:
         handoff_hours=_int_env("HANDOFF_HOURS", 24),
         rate_limit_per_hour=_int_env("RATE_LIMIT_PER_HOUR", 30),
         storage_dir=os.environ.get("STORAGE_DIR", "").strip() or "var",
-        enable_demo=os.environ.get("ENABLE_DEMO", "").strip().lower() in ("true", "1", "sim"),
+        enable_demo=_env_flag("ENABLE_DEMO"),
     )

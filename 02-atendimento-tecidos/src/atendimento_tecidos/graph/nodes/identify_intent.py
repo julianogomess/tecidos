@@ -31,7 +31,7 @@ def previous_turn(state: GraphState) -> dict | None:
     return previous or None
 
 
-def _reset(**values) -> dict:
+def reset_turn(**values) -> dict:
     return {**{field: None for field in TURN_FIELDS}, **values}
 
 
@@ -55,14 +55,14 @@ def create_identify_intent_node(llm):
             )
             if not result.success:
                 logger.warning("⚠️  Intent identification failed: %s", result.error)
-                return _reset(intent="unknown", error=AI_UNAVAILABLE_MESSAGE)
+                return reset_turn(intent="unknown", error=AI_UNAVAILABLE_MESSAGE)
             intent_data = result.data.model_dump(exclude_none=True)
             # o raciocínio só serve para o modelo decidir melhor e para o log; não vai ao estado
             reasoning = intent_data.pop("reasoning", None)
             logger.info("✅ Intent identified: %s (%s)", intent_data.get("intent"), reasoning)
-            return _reset(**intent_data)
+            return reset_turn(**intent_data)
         except Exception as exc:  # noqa: BLE001
             logger.exception("❌ Error in identifyIntent node: %s", exc)
-            return _reset(intent="unknown", error=AI_UNAVAILABLE_MESSAGE)
+            return reset_turn(intent="unknown", error=AI_UNAVAILABLE_MESSAGE)
 
     return identify_intent

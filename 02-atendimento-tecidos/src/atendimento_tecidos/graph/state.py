@@ -30,3 +30,5 @@ class GraphState(TypedDict, total=False):
     actionError: str
     actionData: Any
     error: str
+    # validador de prompt injection (só quando GUARDRAIL_ATIVO): True se a mensagem foi barrada
+    guardrailBlocked: bool
