@@ -4,6 +4,7 @@ from typing import Literal
 from langgraph.graph import END, START, StateGraph
 
 from atendimento_tecidos.graph.nodes.faq import create_faq_node
+from atendimento_tecidos.graph.nodes.guardrail import create_guardrail_node, route_after_guardrail
 from atendimento_tecidos.graph.nodes.human_support import create_human_support_node
 from atendimento_tecidos.graph.nodes.identify_intent import create_identify_intent_node
 from atendimento_tecidos.graph.nodes.message_generator import create_message_generator_node
@@ -29,8 +30,9 @@ def route_by_intent(
 
 def build_conversation_graph(
     llm_client, catalog_service, faq_service, social_media_service, support_service,
-    checkpointer=None,
+    checkpointer=None, guardrail=None,
 ):
+    """guardrail=None (padrão) monta o grafo sem o validador de prompt injection."""
     workflow = (
         StateGraph(GraphState)
         .add_node("identifyIntent", create_identify_intent_node(llm_client))
@@ -42,7 +44,6 @@ def build_conversation_graph(
             "product_recommendation", create_product_recommendation_node(catalog_service)
         )
         .add_node("message", create_message_generator_node(llm_client))
-        .add_edge(START, "identifyIntent")
         .add_conditional_edges(
             "identifyIntent",
             route_by_intent,
@@ -62,4 +63,12 @@ def build_conversation_graph(
         .add_edge("product_recommendation", "message")
         .add_edge("message", END)
     )
+    if guardrail is None:
+        workflow.add_edge(START, "identifyIntent")
+    else:
+        workflow.add_node("guardrail", create_guardrail_node(guardrail))
+        workflow.add_edge(START, "guardrail")
+        workflow.add_conditional_edges(
+            "guardrail", route_after_guardrail, {"identifyIntent": "identifyIntent", "end": END}
+        )
     return workflow.compile(checkpointer=checkpointer)
