@@ -14,7 +14,7 @@ class GraphState(TypedDict, total=False):
     conversationSummary: dict
     # produtos mostrados na última recomendação (sobrevive aos turnos, para 'quero o segundo')
     lastShownProducts: list[dict]
-    intent: Literal["human_support", "faq", "social_media", "product_recommendation", "unknown"]
+    intent: Literal["human_support", "faq", "store_question", "social_media", "product_recommendation", "unknown"]
     customerName: str
     subject: str
     faqTopic: str

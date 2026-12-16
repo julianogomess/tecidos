@@ -110,7 +110,7 @@ async def test_prompts_get_summary_and_profile():
     from tests.fakes import FakeLLM
 
     llm = FakeLLM({
-        IntentSchema: StructuredResult(success=True, data=IntentSchema(intent="unknown")),
+        IntentSchema: StructuredResult(success=True, data=IntentSchema(reasoning="r", intent="unknown")),
         MessageSchema: StructuredResult(success=True, data=MessageSchema(message="Olá de novo, Ana!")),
     })
     graph = build_conversation_graph(llm, CatalogService(), FaqService(), SocialMediaService(), SupportService())

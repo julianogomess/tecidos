@@ -27,6 +27,7 @@ def test_route_by_intent():
     """O roteamento envia cada intenção ao nó certo e erros ao gerador de mensagem."""
     assert route_by_intent({"intent": "human_support"}) == "human_support"
     assert route_by_intent({"intent": "faq"}) == "faq"
+    assert route_by_intent({"intent": "store_question"}) == "store_question"
     assert route_by_intent({"intent": "social_media"}) == "social_media"
     assert route_by_intent({"intent": "product_recommendation"}) == "product_recommendation"
     assert route_by_intent({"intent": "unknown"}) == "message"
@@ -37,7 +38,7 @@ def test_route_by_intent():
 def test_greeting_oi_returns_200_unknown():
     """Saudação 'oi' devolve 200 com intenção unknown e o menu."""
     llm = FakeLLM({
-        IntentSchema: StructuredResult(success=True, data=IntentSchema(intent="unknown")),
+        IntentSchema: StructuredResult(success=True, data=IntentSchema(reasoning="r", intent="unknown")),
         MessageSchema: StructuredResult(success=True, data=MessageSchema(message=MENU)),
     })
     res = _client(llm).post("/chat", json={"question": "oi"})
@@ -61,7 +62,7 @@ def test_chat_product_flow():
     llm = FakeLLM({
         IntentSchema: StructuredResult(
             success=True,
-            data=IntentSchema(intent="product_recommendation", fabricType="tricoline"),
+            data=IntentSchema(reasoning="r", intent="product_recommendation", fabricType="tricoline"),
         ),
         MessageSchema: StructuredResult(
             success=True, data=MessageSchema(message="Encontrei tricolines para você!")

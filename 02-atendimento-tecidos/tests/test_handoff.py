@@ -37,7 +37,7 @@ class Clock:
 def _llm(subject: str = "pedido com defeito") -> FakeLLM:
     return FakeLLM({
         IntentSchema: StructuredResult(
-            success=True, data=IntentSchema(intent="human_support", customerName="Ana Paula", subject=subject)
+            success=True, data=IntentSchema(reasoning="r", intent="human_support", customerName="Ana Paula", subject=subject)
         ),
         MessageSchema: StructuredResult(success=True, data=MessageSchema(message=CONFIRMATION)),
     })

@@ -50,8 +50,8 @@ def _intent_prompts(llm) -> list[dict]:
 async def test_second_turn_sees_first_in_prompt():
     """Na segunda mensagem, o prompt de intenção traz a primeira pergunta e a resposta."""
     llm = ScriptedLLM([
-        IntentSchema(intent="product_recommendation", fabricType="linho"),
-        IntentSchema(intent="product_recommendation", fabricType="linho", maxPrice=50),
+        IntentSchema(reasoning="r", intent="product_recommendation", fabricType="linho"),
+        IntentSchema(reasoning="r", intent="product_recommendation", fabricType="linho", maxPrice=50),
     ])
     graph = _graph(llm, InMemorySaver())
     config = {"configurable": {"thread_id": "5511988887777:1"}}
@@ -71,8 +71,8 @@ async def test_second_turn_sees_first_in_prompt():
 async def test_turn_fields_reset():
     """Filtros e resultado do turno anterior não vazam para o turno seguinte."""
     llm = ScriptedLLM([
-        IntentSchema(intent="product_recommendation", color="Azul"),
-        IntentSchema(intent="faq", faqTopic="frete"),
+        IntentSchema(reasoning="r", intent="product_recommendation", color="Azul"),
+        IntentSchema(reasoning="r", intent="faq", faqTopic="frete"),
     ])
     graph = _graph(llm, InMemorySaver())
     config = {"configurable": {"thread_id": "t"}}
@@ -86,7 +86,7 @@ async def test_turn_fields_reset():
 
 async def test_history_trimmed_to_20():
     """O estado guarda só as 20 mensagens mais recentes; o prompt usa as 10 últimas."""
-    llm = ScriptedLLM([IntentSchema(intent="unknown") for _ in range(12)])
+    llm = ScriptedLLM([IntentSchema(reasoning="r", intent="unknown") for _ in range(12)])
     graph = _graph(llm, InMemorySaver())
     config = {"configurable": {"thread_id": "t"}}
     for i in range(12):
@@ -111,7 +111,7 @@ def test_recent_history_excludes_current_and_limits():
 
 def test_chat_session_memory():
     """/chat com o mesmo sessionId lembra a conversa; sem sessionId, não."""
-    llm = ScriptedLLM([IntentSchema(intent="unknown") for _ in range(4)])
+    llm = ScriptedLLM([IntentSchema(reasoning="r", intent="unknown") for _ in range(4)])
     client = TestClient(create_app(_graph(llm, InMemorySaver())))
     assert client.post("/chat", json={"question": "primeira"}).status_code == 200
     client.post("/chat", json={"question": "segunda"})
@@ -135,9 +135,9 @@ def test_prompt_has_no_single_message_rule():
 async def test_second_turn_gets_previous_turn_and_shown_products():
     """Depois de uma recomendação, o turno seguinte recebe os filtros e os produtos mostrados."""
     llm = ScriptedLLM([
-        IntentSchema(intent="product_recommendation", fabricType="linho"),
-        IntentSchema(intent="product_recommendation", productId=2),
-        IntentSchema(intent="faq", faqTopic="frete"),
+        IntentSchema(reasoning="r", intent="product_recommendation", fabricType="linho"),
+        IntentSchema(reasoning="r", intent="product_recommendation", productId=2),
+        IntentSchema(reasoning="r", intent="faq", faqTopic="frete"),
     ])
     graph = _graph(llm, InMemorySaver())
     config = {"configurable": {"thread_id": "t"}}

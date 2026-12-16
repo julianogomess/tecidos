@@ -646,11 +646,12 @@ code, .mono { font-family: var(--mono); font-size: 0.86em; }
   const INTENTS = {
     human_support: { label: "Atendimento humano", node: "human_support" },
     faq: { label: "Dúvidas", node: "faq" },
+    store_question: { label: "Dúvida sobre a loja", node: "store_question" },
     social_media: { label: "Redes sociais", node: "social_media" },
     product_recommendation: { label: "Recomendação", node: "product_recommendation" },
     unknown: { label: "Não identificado", node: "message" },
   };
-  const BRANCHES = ["human_support", "faq", "social_media", "product_recommendation"];
+  const BRANCHES = ["human_support", "faq", "store_question", "social_media", "product_recommendation"];
   const FIELD_LABELS = [
     ["customerName", "Nome do cliente"],
     ["subject", "Assunto"],
@@ -679,7 +680,7 @@ code, .mono { font-family: var(--mono); font-size: 0.86em; }
 
   /* Mini-diagrama do grafo: identifyIntent → nó → message, com o caminho destacado. */
   function graphMini(taken) {
-    const W = 368, H = 132;
+    const W = 368, H = 158;
     const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, class: "graph-mini", role: "img" });
     const takenLabel = taken ? taken : "rota direta";
     svg.append(svgEl("title", {}, `Caminho no grafo: identifyIntent → ${taken ? taken + " → " : ""}message`));

@@ -158,3 +158,20 @@ async def test_product_unknown_id():
     """productId inexistente vira erro amigável e não apaga os produtos mostrados."""
     out = await create_product_recommendation_node(CatalogService())({"productId": 999})
     assert out == {"actionSuccess": False, "actionError": "Produto não encontrado no catálogo"}
+
+
+async def test_store_question_returns_store_facts_without_phones():
+    """Dúvida sobre a loja recebe horário, canais de venda e o FAQ inteiro, sem telefone nem link de WhatsApp."""
+    from atendimento_tecidos.content import get_content
+    from atendimento_tecidos.graph.nodes.store_info import create_store_info_node
+
+    out = await create_store_info_node()({"subject": "horário de sábado"})
+    data = out["actionData"]
+    content = get_content()
+    assert out["actionSuccess"] is True
+    assert data["horarioDeAtendimento"] == content.store["horario"]
+    assert data["ondeVendemos"] == ["Mercado Livre", "Shopee"]
+    assert len(data["faq"]) == len(content.faq)
+    raw = str(data)
+    assert content.store["whatsappExibicao"] not in raw
+    assert content.store["whatsappLink"] not in raw

@@ -13,7 +13,7 @@ from atendimento_tecidos.prompts.v1.message_generator import (
 
 logger = logging.getLogger(__name__)
 
-ACTION_INTENTS = ("human_support", "faq", "social_media", "product_recommendation")
+ACTION_INTENTS = ("human_support", "faq", "store_question", "social_media", "product_recommendation")
 # telefones nunca vão para o modelo (o cliente não deve receber o número do atendente);
 # o link de WhatsApp da loja também não, porque a conversa já acontece no WhatsApp
 _PRIVATE_FIELDS = ("attendantPhone", "customerPhone", "whatsapp")

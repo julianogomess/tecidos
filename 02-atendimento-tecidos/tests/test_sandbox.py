@@ -29,7 +29,7 @@ CONFIRMATION = "Ana Paula, abri seu atendimento! Protocolo AUR-000001."
 def _llm(intent: str = "human_support", reply: str = CONFIRMATION) -> FakeLLM:
     return FakeLLM({
         IntentSchema: StructuredResult(
-            success=True, data=IntentSchema(intent=intent, customerName="Ana Paula", subject="pedido com defeito")
+            success=True, data=IntentSchema(reasoning="r", intent=intent, customerName="Ana Paula", subject="pedido com defeito")
         ),
         MessageSchema: StructuredResult(success=True, data=MessageSchema(message=reply)),
     })
