@@ -69,7 +69,7 @@ async def test_system_prompt_mentions_company_and_scenarios():
     await create_message_generator_node(llm)({"messages": [], "intent": "unknown"})
     system = json.loads(llm.calls[0][0])
     assert "Tecidos Aurora" in system["role"]
-    assert len(system["scenarios"]) == 10
+    assert len(system["scenarios"]) == 12
     assert "system_error" in system["scenarios"]
     assert "peça só o dado que falta" in json.dumps(system, ensure_ascii=False)
 
@@ -112,3 +112,14 @@ def test_error_scenarios_give_example_and_list_faq_from_content():
     for item in FAQ:
         assert item["question"] in system["scenarios"]["faq_error"]
         assert item["question"] in user["examples"]["faq_error"]
+
+
+def test_store_question_scenario_offers_a_person_when_unanswered():
+    """No cenário store_question o bot responde com os dados da loja e, se não souber, oferece uma pessoa."""
+    import json
+
+    from atendimento_tecidos.prompts.v1.message_generator import get_system_prompt
+
+    scenarios = json.loads(get_system_prompt())["scenarios"]
+    assert "actionData" in scenarios["store_question_success"]
+    assert "pessoa" in scenarios["store_question_success"]

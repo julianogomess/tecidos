@@ -57,7 +57,9 @@ def create_identify_intent_node(llm):
                 logger.warning("⚠️  Intent identification failed: %s", result.error)
                 return _reset(intent="unknown", error=AI_UNAVAILABLE_MESSAGE)
             intent_data = result.data.model_dump(exclude_none=True)
-            logger.info("✅ Intent identified: %s", intent_data.get("intent"))
+            # o raciocínio só serve para o modelo decidir melhor e para o log; não vai ao estado
+            reasoning = intent_data.pop("reasoning", None)
+            logger.info("✅ Intent identified: %s (%s)", intent_data.get("intent"), reasoning)
             return _reset(**intent_data)
         except Exception as exc:  # noqa: BLE001
             logger.exception("❌ Error in identifyIntent node: %s", exc)

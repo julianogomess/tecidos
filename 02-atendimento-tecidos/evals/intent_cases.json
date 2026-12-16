@@ -1,0 +1,94 @@
+[
+  {"id": "h01", "message": "meu pedido ta demorando dmais, ja faz 2 semanas e nada", "expected": "human_support"},
+  {"id": "h02", "message": "comprei um linho semana passada e chegou com um furo", "expected": "human_support"},
+  {"id": "h03", "message": "veio a cor errada, pedi azul e chegou verde", "expected": "human_support"},
+  {"id": "h04", "message": "quero cancelar minha compra", "expected": "human_support"},
+  {"id": "h05", "message": "fui cobrada duas vezes no cartão", "expected": "human_support"},
+  {"id": "h06", "message": "o código de rastreio que me mandaram não funciona", "expected": "human_support"},
+  {"id": "h07", "message": "tem como falar com alguém de verdade?", "expected": "human_support"},
+  {"id": "h08", "message": "consigo um desconto se eu levar 50 metros?", "expected": "human_support"},
+  {"id": "h09", "message": "vcs fazem preço de atacado pra confecção?", "expected": "human_support"},
+  {"id": "h10", "message": "quero trocar o tecido que comprei, não ficou bom na cortina", "expected": "human_support"},
+  {"id": "h11", "message": "Sou a Joana, meu pacote voltou pro remetente", "expected": "human_support"},
+  {"id": "h12", "message": "já perguntei 3 vezes e ninguém me responde direito, que absurdo", "expected": "human_support"},
+  {"id": "h13", "message": "preciso da nota fiscal do meu pedido", "expected": "human_support"},
+
+  {"id": "f01", "message": "quanto tempo demora pra chegar?", "expected": "faq", "faqTopic": "prazo_entrega"},
+  {"id": "f02", "message": "aceita pix?", "expected": "faq", "faqTopic": "pagamento"},
+  {"id": "f03", "message": "da pra parcelar?", "expected": "faq", "faqTopic": "pagamento"},
+  {"id": "f04", "message": "se eu não gostar posso devolver?", "expected": "faq", "faqTopic": "trocas_devolucoes"},
+  {"id": "f05", "message": "frete gratis a partir de quanto?", "expected": "faq", "faqTopic": "frete"},
+  {"id": "f06", "message": "posso comprar meio metro?", "expected": "faq", "faqTopic": "venda_por_metro"},
+  {"id": "f07", "message": "o tecido encolhe se lavar na maquina?", "expected": "faq", "faqTopic": "cuidados_lavagem"},
+  {"id": "f08", "message": "se eu pedir 3 metros vem tudo num pedaço só?", "expected": "faq", "faqTopic": "venda_por_metro"},
+  {"id": "f09", "message": "vcs mandam pro nordeste? quanto fica o envio", "expected": "faq", "faqTopic": "frete"},
+
+  {"id": "s01", "message": "vcs abrem sabado?", "expected": "store_question"},
+  {"id": "s02", "message": "tem loja física pra eu ver os tecidos pessoalmente?", "expected": "store_question"},
+  {"id": "s03", "message": "que horas vocês fecham?", "expected": "store_question"},
+  {"id": "s04", "message": "vocês fazem corte sob medida ou costura?", "expected": "store_question"},
+  {"id": "s05", "message": "os tecidos de vocês são nacionais ou importados?", "expected": "store_question"},
+  {"id": "s06", "message": "vocês vendem só pela internet?", "expected": "store_question"},
+
+  {"id": "m01", "message": "cade o insta de vcs", "expected": "social_media"},
+  {"id": "m02", "message": "vcs tem tiktok? queria ver uns videos", "expected": "social_media"},
+  {"id": "m03", "message": "onde eu acompanho as novidades de vocês?", "expected": "social_media"},
+
+  {"id": "p01", "message": "to fazendo um vestido de festa, o que vc indica?", "expected": "product_recommendation"},
+  {"id": "p02", "message": "preciso de algo fresquinho pro verão, pra blusa", "expected": "product_recommendation"},
+  {"id": "p03", "message": "qual o mais barato que vcs tem?", "expected": "product_recommendation"},
+  {"id": "p04", "message": "vcs tem colete pronto?", "expected": "product_recommendation"},
+  {"id": "p05", "message": "quanto ta o metro do tricoline?", "expected": "product_recommendation"},
+  {"id": "p06", "message": "quero comprar linho pra cortina da sala, tem na shopee?", "expected": "product_recommendation"},
+
+  {"id": "u01", "message": "boa tarde", "expected": "unknown"},
+  {"id": "u02", "message": "obrigada!!", "expected": "unknown"},
+  {"id": "u03", "message": "quem ganhou o jogo ontem?", "expected": "unknown"},
+  {"id": "u04", "message": "kkkkk", "expected": "unknown"},
+
+  {
+    "id": "c01", "message": "pode sim, me chamo Ana",
+    "history": [
+      {"role": "user", "content": "vocês fazem corte sob medida?"},
+      {"role": "assistant", "content": "Não tenho essa informação aqui. Quer que eu chame uma pessoa da equipe para te responder? É só me dizer seu nome."}
+    ],
+    "previousTurn": {"intent": "store_question", "subject": "corte sob medida"},
+    "expected": "human_support"
+  },
+  {
+    "id": "c02", "message": "isso não resolve, o meu já passou de 7 dias e veio com defeito",
+    "history": [
+      {"role": "user", "content": "como funciona a troca?"},
+      {"role": "assistant", "content": "Você pode solicitar troca ou devolução em até 7 dias após o recebimento. O tecido precisa estar sem corte e sem lavagem."}
+    ],
+    "previousTurn": {"intent": "faq", "faqTopic": "trocas_devolucoes"},
+    "expected": "human_support"
+  },
+  {
+    "id": "c03", "message": "e em rosa?",
+    "history": [
+      {"role": "user", "content": "quero tricoline azul"},
+      {"role": "assistant", "content": "Separei opções de tricoline azul para você."}
+    ],
+    "previousTurn": {"intent": "product_recommendation", "fabricType": "tricoline", "color": "Azul"},
+    "expected": "product_recommendation"
+  },
+  {
+    "id": "c04", "message": "e quanto tempo demora pra chegar aqui em BH?",
+    "history": [
+      {"role": "user", "content": "quero linho pra cortina"},
+      {"role": "assistant", "content": "Separei opções de linho para cortinas."}
+    ],
+    "previousTurn": {"intent": "product_recommendation", "fabricType": "linho", "usage": "cortinas"},
+    "expected": "faq", "faqTopic": "prazo_entrega"
+  },
+  {
+    "id": "c05", "message": "valeu, era só isso",
+    "history": [
+      {"role": "user", "content": "aceita pix?"},
+      {"role": "assistant", "content": "Aceitamos Pix, cartão de crédito em até 6x sem juros e boleto bancário."}
+    ],
+    "previousTurn": {"intent": "faq", "faqTopic": "pagamento"},
+    "expected": "unknown"
+  }
+]

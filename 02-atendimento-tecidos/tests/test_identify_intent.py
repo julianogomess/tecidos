@@ -4,7 +4,7 @@ from langchain_core.messages import HumanMessage
 
 from atendimento_tecidos.company import COMPANY_NAME
 from atendimento_tecidos.graph.nodes.identify_intent import create_identify_intent_node
-from atendimento_tecidos.prompts.v1.identify_intent import IntentSchema, get_system_prompt
+from atendimento_tecidos.prompts.v1.identify_intent import INTENTS, IntentSchema, get_system_prompt
 from atendimento_tecidos.services.catalog_service import PRODUCTS, CatalogService
 from atendimento_tecidos.services.faq_service import FAQ_TOPICS
 from atendimento_tecidos.services.openrouter_service import StructuredResult
@@ -15,6 +15,7 @@ from tests.fakes import FakeLLM
 async def test_identify_maps_product_filters():
     """Identificação de intenção repassa os filtros de produto ao estado."""
     data = IntentSchema(
+        reasoning="busca de linho com filtros",
         intent="product_recommendation", fabricType="linho", usage="cortinas",
         maxPrice=60.0, marketplace="shopee",
     )
@@ -60,9 +61,11 @@ def test_system_prompt_lists_catalog_and_topics():
         assert fabric in prompt["catalog"]["fabricTypes"]
     assert sorted(prompt["catalog"]["categories"]) == sorted({p["category"] for p in PRODUCTS})
     assert len(prompt["examples"]) >= 6
-    assert set(prompt["rules"]) == {
-        "human_support", "faq", "social_media", "product_recommendation", "unknown"
-    }
+    assert set(prompt["intents"]) == set(INTENTS)
+
+
+def _without_reasoning(output: dict) -> dict:
+    return {k: v for k, v in output.items() if k != "reasoning"}
 
 
 def test_metro_rule_and_contrasting_examples():
@@ -70,9 +73,7 @@ def test_metro_rule_and_contrasting_examples():
     prompt = json.loads(get_system_prompt())
     raw = json.dumps(prompt, ensure_ascii=False)
     assert "venda_por_metro" in raw
-    assert "metro" not in prompt["rules"]["faq"]["keywords"]
-    assert "metro" not in prompt["rules"]["product_recommendation"]["keywords"]
-    inputs = {e["input"]: e["output"] for e in prompt["examples"]}
+    inputs = {e["input"]: _without_reasoning(e["output"]) for e in prompt["examples"]}
     assert inputs["Vocês vendem por metro? Qual a quantidade mínima?"] == {
         "intent": "faq", "faqTopic": "venda_por_metro"
     }
@@ -81,16 +82,58 @@ def test_metro_rule_and_contrasting_examples():
     }
 
 
+def test_prompt_decides_by_criteria_not_keywords():
+    """O prompt descreve quando escalar (o que o bot não consegue fazer), sem listas de palavras-chave."""
+    prompt = json.loads(get_system_prompt())
+    assert "keywords" not in json.dumps(prompt["intents"])
+    assert prompt["bot_capabilities"]["can"] and prompt["bot_capabilities"]["cannot"]
+    assert prompt["decision_process"]
+    for intent in INTENTS:
+        assert prompt["intents"][intent]["when"]
+
+
+def test_examples_cover_every_intent_and_contrast_human_with_faq():
+    """Os exemplos cobrem todas as intenções e contrastam caso concreto (humano) com regra geral (FAQ)."""
+    prompt = json.loads(get_system_prompt())
+    outputs = [e["output"] for e in prompt["examples"]]
+    assert {o["intent"] for o in outputs} == set(INTENTS)
+    assert all(o["reasoning"] for o in outputs)
+    humans = [o for o in outputs if o["intent"] == "human_support"]
+    assert all(o.get("subject") for o in humans)
+    assert any(o.get("faqTopic") == "trocas_devolucoes" for o in outputs)
+
+
+async def test_reasoning_is_logged_but_not_stored():
+    """O raciocínio do modelo não vai para o estado do grafo."""
+    data = IntentSchema(reasoning="dúvida sobre horário", intent="store_question", subject="horário de sábado")
+    llm = FakeLLM({IntentSchema: StructuredResult(success=True, data=data)})
+    out = await create_identify_intent_node(llm)({"messages": [HumanMessage("vcs abrem sabado?")]})
+    assert "reasoning" not in out
+    assert out["intent"] == "store_question" and out["subject"] == "horário de sábado"
+
+
+def test_schema_puts_reasoning_first_and_requires_it():
+    """reasoning é o primeiro campo e é obrigatório: o modelo pensa antes de rotular."""
+    import pytest
+    from pydantic import ValidationError
+
+    schema = IntentSchema.model_json_schema()
+    assert list(schema["properties"])[0] == "reasoning"
+    assert "reasoning" in schema["required"]
+    with pytest.raises(ValidationError):
+        IntentSchema(intent="unknown")
+
+
 def test_intent_schema_enums_are_literal():
     """Os campos enumerados do schema de intenção são Literal válidos."""
     import pytest
     from pydantic import ValidationError
 
     with pytest.raises(ValidationError):
-        IntentSchema(intent="faq", faqTopic="inexistente")
+        IntentSchema(reasoning="r", intent="faq", faqTopic="inexistente")
     with pytest.raises(ValidationError):
-        IntentSchema(intent="product_recommendation", marketplace="amazon")
-    assert IntentSchema(intent="social_media", socialNetwork="facebook").socialNetwork == "facebook"
+        IntentSchema(reasoning="r", intent="product_recommendation", marketplace="amazon")
+    assert IntentSchema(reasoning="r", intent="social_media", socialNetwork="facebook").socialNetwork == "facebook"
     props = IntentSchema.model_json_schema()["properties"]
     assert "enum" in json.dumps(props["faqTopic"])
     assert "enum" in json.dumps(props["marketplace"])
@@ -114,7 +157,7 @@ def test_prompt_examples_are_valid_and_resolvable():
 
 async def test_identify_sends_previous_turn_and_shown_products():
     """O prompt recebe o que foi extraído no turno anterior e os produtos mostrados."""
-    llm = FakeLLM({IntentSchema: StructuredResult(success=True, data=IntentSchema(intent="unknown"))})
+    llm = FakeLLM({IntentSchema: StructuredResult(success=True, data=IntentSchema(reasoning="r", intent="unknown"))})
     shown = [{"id": 2, "name": "Linho Misto Natural"}]
     await create_identify_intent_node(llm)({
         "messages": [HumanMessage("quero linho"), HumanMessage("e até 50?")],
@@ -128,20 +171,20 @@ async def test_identify_sends_previous_turn_and_shown_products():
 
 async def test_identify_first_turn_has_no_previous_turn():
     """Na primeira mensagem não há previousTurn nem produtos mostrados."""
-    llm = FakeLLM({IntentSchema: StructuredResult(success=True, data=IntentSchema(intent="unknown"))})
+    llm = FakeLLM({IntentSchema: StructuredResult(success=True, data=IntentSchema(reasoning="r", intent="unknown"))})
     await create_identify_intent_node(llm)({"messages": [HumanMessage("oi")]})
     user = json.loads(llm.calls[0][1])
     assert user["previousTurn"] is None and user["lastShownProducts"] == []
 
 
 def test_conversation_examples_are_valid_and_resolvable():
-    """Os exemplos com contexto cobrem continuação, troca, remoção, mudança de assunto e referência."""
+    """Os exemplos com contexto cobrem continuação, troca, remoção, mudança de assunto, escalonamento e referência."""
     prompt = json.loads(get_system_prompt())
     examples = prompt["conversation_examples"]
-    assert len(examples) == 5
+    assert len(examples) == 7
     catalog = CatalogService()
     for example in examples:
-        IntentSchema.model_validate(example["previousTurn"])
+        IntentSchema.model_validate({"reasoning": "r", **example["previousTurn"]})
         data = IntentSchema.model_validate(example["output"])
         if data.productId is not None:
             assert data.productId in {p["id"] for p in example["lastShownProducts"]}
@@ -155,3 +198,10 @@ def test_conversation_examples_are_valid_and_resolvable():
             assert data.faqTopic in FAQ_TOPICS
     removal = next(e for e in examples if "Remoção" in e["situation"])
     assert "maxPrice" in removal["previousTurn"] and "maxPrice" not in removal["output"]
+
+
+def test_product_id_text_is_coerced():
+    """productId escrito como texto pelo modelo vira número; texto sem número vira None."""
+    assert IntentSchema(reasoning="r", intent="product_recommendation", productId="2").productId == 2
+    assert IntentSchema(reasoning="r", intent="product_recommendation", productId="null").productId is None
+    assert IntentSchema(reasoning="r", intent="product_recommendation", productId=3).productId == 3

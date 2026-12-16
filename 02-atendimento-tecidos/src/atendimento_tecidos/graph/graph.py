@@ -11,6 +11,7 @@ from atendimento_tecidos.graph.nodes.product_recommendation import (
     create_product_recommendation_node,
 )
 from atendimento_tecidos.graph.nodes.social_media import create_social_media_node
+from atendimento_tecidos.graph.nodes.store_info import create_store_info_node
 from atendimento_tecidos.graph.state import GraphState
 
 logger = logging.getLogger(__name__)
@@ -18,7 +19,7 @@ logger = logging.getLogger(__name__)
 
 def route_by_intent(
     state: GraphState,
-) -> Literal["human_support", "faq", "social_media", "product_recommendation", "message"]:
+) -> Literal["human_support", "faq", "store_question", "social_media", "product_recommendation", "message"]:
     intent = state.get("intent")
     if state.get("error") or not intent or intent == "unknown":
         return "message"
@@ -35,6 +36,7 @@ def build_conversation_graph(
         .add_node("identifyIntent", create_identify_intent_node(llm_client))
         .add_node("human_support", create_human_support_node(support_service))
         .add_node("faq", create_faq_node(faq_service))
+        .add_node("store_question", create_store_info_node())
         .add_node("social_media", create_social_media_node(social_media_service))
         .add_node(
             "product_recommendation", create_product_recommendation_node(catalog_service)
@@ -47,6 +49,7 @@ def build_conversation_graph(
             {
                 "human_support": "human_support",
                 "faq": "faq",
+                "store_question": "store_question",
                 "social_media": "social_media",
                 "product_recommendation": "product_recommendation",
                 "message": "message",
@@ -54,6 +57,7 @@ def build_conversation_graph(
         )
         .add_edge("human_support", "message")
         .add_edge("faq", "message")
+        .add_edge("store_question", "message")
         .add_edge("social_media", "message")
         .add_edge("product_recommendation", "message")
         .add_edge("message", END)

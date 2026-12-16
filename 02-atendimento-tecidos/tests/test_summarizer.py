@@ -29,7 +29,7 @@ SUMMARY = SummarySchema(
 
 def _llm(summary: StructuredResult | None = None) -> FakeLLM:
     return FakeLLM({
-        IntentSchema: StructuredResult(success=True, data=IntentSchema(intent="unknown")),
+        IntentSchema: StructuredResult(success=True, data=IntentSchema(reasoning="r", intent="unknown")),
         MessageSchema: StructuredResult(success=True, data=MessageSchema(message="Resposta do atendimento.")),
         SummarySchema: summary or StructuredResult(success=True, data=SUMMARY),
     })

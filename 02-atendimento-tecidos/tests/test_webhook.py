@@ -36,7 +36,7 @@ CUSTOMER = "5511988887777"
 
 def _llm(intent: IntentSchema | None = None, reply: str = REPLY) -> FakeLLM:
     return FakeLLM({
-        IntentSchema: StructuredResult(success=True, data=intent or IntentSchema(intent="unknown")),
+        IntentSchema: StructuredResult(success=True, data=intent or IntentSchema(reasoning="r", intent="unknown")),
         MessageSchema: StructuredResult(success=True, data=MessageSchema(message=reply)),
     })
 
@@ -241,7 +241,7 @@ async def test_send_failure_does_not_raise(store, caplog):
 
 async def test_logs_mask_phone(store, caplog):
     """Os logs não trazem o telefone completo nem o texto do cliente ou da resposta."""
-    handler, _ = _handler(store, llm=_llm(intent=IntentSchema(intent="product_recommendation", fabricType="linho")))
+    handler, _ = _handler(store, llm=_llm(intent=IntentSchema(reasoning="r", intent="product_recommendation", fabricType="linho")))
     # nível de produção: INFO (o main deixa o aiosqlite em WARNING, pois o DEBUG dele mostra parâmetros SQL)
     with caplog.at_level(logging.INFO):
         await handler.handle(_text("quero linho para minha cortina secreta"))
