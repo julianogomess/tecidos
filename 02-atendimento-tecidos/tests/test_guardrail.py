@@ -56,6 +56,15 @@ def test_parse_verdict_fora_do_formato_bloqueia():
         assert parse_verdict(text).safe is False, text
 
 
+def test_cliente_deixa_espaco_para_o_raciocinio():
+    """O raciocínio do modelo conta no max_tokens; pouco espaço gera resposta vazia (= bloqueio)."""
+    from atendimento_tecidos.config import Config
+
+    client = GuardrailService(Config(api_key="x", http_referer="", x_title="t", models=["m"]))._get_client()
+    assert client.max_tokens >= 1000
+    assert client.extra_body["reasoning"] == {"effort": "low"}
+
+
 # --- toggle na configuração ---
 
 def _env(monkeypatch, **values):
