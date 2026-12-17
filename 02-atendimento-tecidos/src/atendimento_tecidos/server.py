@@ -60,7 +60,9 @@ async def _production_lifespan(app: FastAPI):
         purge_task = asyncio.create_task(_purge_daily(store, checkpointer))
         stack.callback(purge_task.cancel)
         staff = load_staff()
-        app.state.graph = build_graph(checkpointer=checkpointer, store=store, staff=staff)
+        app.state.graph = build_graph(
+            checkpointer=checkpointer, store=store, staff=staff, knowledge=app.state.publisher.indexer,
+        )
         config: WhatsAppConfig | None = app.state.whatsapp_config
         summarizer = None
         if config is not None or settings.test_password:
@@ -81,17 +83,30 @@ async def _production_lifespan(app: FastAPI):
 @contextlib.asynccontextmanager
 async def _content_from_database(db_path: Path):
     """O conteúdo em vigor vem das versões publicadas no banco (a primeira carga vem dos arquivos)."""
-    from atendimento_tecidos.content import content_dir, load_content
+    from atendimento_tecidos.config import load_portal_configs
+    from atendimento_tecidos.content import content_dir, get_content, load_content
+    from atendimento_tecidos.portal.knowledge import KnowledgeIndex
     from atendimento_tecidos.portal.publisher import Publisher
     from atendimento_tecidos.portal.repository import PortalRepository
+    from atendimento_tecidos.services.openrouter_service import OpenRouterService
 
     repo = await PortalRepository.open(db_path)
     try:
-        publisher = Publisher(repo)
+        configs = load_portal_configs()
+        # sem chave do OpenRouter, as notas são indexadas só pelo texto (sem palavras-chave geradas)
+        knowledge = KnowledgeIndex(repo, OpenRouterService(configs[0]) if configs else None)
+        publisher = Publisher(repo, knowledge)
         if await publisher.ensure_initial(load_content(content_dir()), _read_empresa(content_dir())):
             logger.info("📦 Content imported from %s into the database", content_dir().name)
         version = await publisher.load_current()
         logger.info("📚 Content version %d in force", version)
+        notes = get_content().notes
+        if notes and await knowledge.is_empty():
+            try:
+                await knowledge.rebuild(notes)
+                logger.info("🔎 Knowledge index rebuilt (%d note(s))", len(notes))
+            except Exception as exc:  # noqa: BLE001
+                logger.error("❌ Knowledge index rebuild failed: %s", exc)
         yield publisher
     finally:
         await repo.close()
