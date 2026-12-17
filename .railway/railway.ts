@@ -39,8 +39,7 @@ export default defineRailway(() => {
       // segredos e dados pessoais: cadastrar em Variables (o valor fica só no Railway)
       OPENROUTER_API_KEY: preserve(),
       TESTE_SENHA: preserve(), // liga a página /teste; apague quando o WhatsApp estiver no ar
-      // portal da loja (/portal): cadastre PORTAL_SENHA em Variables e descomente
-      // PORTAL_SENHA: preserve(),
+      PORTAL_SENHA: preserve(), // liga o portal da loja em /portal
       EQUIPE_JSON: preserve(),
 
       // quando os testes forem aprovados, cadastre em Variables e descomente:
