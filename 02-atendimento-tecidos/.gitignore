@@ -5,3 +5,4 @@ __pycache__/
 reports/
 var/
 .langgraph_api/
+evals/ingest/arquivos/

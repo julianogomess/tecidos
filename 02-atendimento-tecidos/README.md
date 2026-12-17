@@ -57,23 +57,56 @@ O teste manda mensagens normais (que precisam passar) e tentativas de injection 
 
 ## Conteúdo da loja
 
-Os dados da loja ficam em 4 arquivos JSON. Sem configuração, o app usa a loja fictícia de `src/atendimento_tecidos/content_default/`. Para usar os dados reais:
+Os dados da loja (loja, catálogo, FAQ, redes e notas) ficam em **versões no banco** (`content_versions`, no `app.db` de `STORAGE_DIR`) e são mantidos pelo **portal da loja** (`/portal`, veja abaixo). O conteúdo em vigor fica em memória e muda na hora em que uma versão é publicada, sem reiniciar o servidor.
 
-1. Copie a pasta `src/atendimento_tecidos/content_default/` para `conteudo/` (na raiz do projeto; ela é ignorada pelo git).
-2. Edite os arquivos:
-   - `loja.json`: `nome`, `horario` (texto livre, ex.: "segunda a sexta, das 8h às 18h"), `whatsappLink` (ex.: `https://wa.me/5511999999999`), `whatsappExibicao` (ex.: `(11) 99999-9999`) e, opcionalmente, `emailPrivacidade` (sem ele, a página `/privacidade` indica o WhatsApp da loja para pedidos sobre dados).
-   - `catalogo.json`: lista de produtos com `id` (número único), `name`, `category` (categoria da loja, ex.: `Linho`, `Alfaiataria`, `Peças prontas`), `fabricType` (tipo do tecido ou da peça, ex.: `linho`, `colete`), `color`, `usages` (lista, ex.: `["cortinas", "decoração"]`), `price` (número, ex.: `49.9`), `unit` (`metro` para tecido ou `peça` para peça pronta; se faltar, vale `metro`), `marketplace` (`mercado_livre` ou `shopee`) e `url`.
-   - `faq.json`: lista com `id` (único, sem espaços, ex.: `frete`), `question` e `answer`.
-   - `redes.json`: lista com `network` (minúsculas, ex.: `instagram`), `handle`, `url` e `description`. O item `whatsapp` só precisa de `network` e `description`: o link e o número vêm de `loja.json`.
-3. Valide:
+**Primeira subida:** com o banco vazio, o servidor importa os arquivos JSON de `CONTENT_DIR` (sem ela, a loja fictícia de `src/atendimento_tecidos/content_default/`) como versão 1. Se a pasta tiver um `empresa.json`, cada seção dele vira uma **nota pendente** no portal, para revisão (nada dele vai para o atendimento sem aprovação). Depois disso, o banco é a fonte da verdade: editar os arquivos não muda mais o que está em vigor. Para começar do zero, apague o `app.db`.
 
-   ```bash
-   uv run python -m atendimento_tecidos.content validar conteudo
-   ```
+Formato dos arquivos (o mesmo da exportação do portal):
 
-4. Aponte o app para a pasta com a variável `CONTENT_DIR=conteudo`. O conteúdo é lido ao iniciar: depois de editar, reinicie o servidor. Conteúdo inválido impede o servidor de subir e mostra a lista de problemas.
+- `loja.json`: `nome`, `horario` (texto livre), `whatsappLink` (ex.: `https://wa.me/5511999999999`), `whatsappExibicao` (ex.: `(11) 99999-9999`) e, opcionalmente, `emailPrivacidade` (sem ele, a página `/privacidade` indica o WhatsApp da loja).
+- `catalogo.json`: lista de produtos. Cada produto é **o que ele é** e tem uma ou mais **ofertas** (onde e por quanto vende):
 
-O nome da loja vem de `loja.json`; os prompts ficam em `src/atendimento_tecidos/prompts/v1/`.
+  ```json
+  {
+    "id": 1, "name": "Linho Listrado", "category": "Linho", "fabricType": "linho",
+    "colors": ["azul", "bege"], "usages": ["vestidos"],
+    "attributes": {"largura": "1,40 m", "composição": "55% linho"},
+    "notes": "Cartela com 12 cores",
+    "offers": [
+      {"channel": "loja", "price": 89.0, "unit": "quilo", "mode": "varejo"},
+      {"channel": "loja", "price": 79.0, "unit": "quilo", "mode": "atacado", "minQuantity": "rolo fechado"},
+      {"channel": "shopee", "price": 26.5, "unit": "metro", "url": "https://shopee.com.br/..."}
+    ]
+  }
+  ```
+
+  Obrigatórios: `id` (número único), `name`, `category`, `fabricType` e pelo menos uma oferta com `channel` (`loja`, `shopee`, `mercado_livre` ou `whatsapp`), `price` (> 0) e `unit` (`metro`, `quilo`, `peça`, `rolo` ou `unidade`). `mode` é `varejo` (padrão) ou `atacado`. `url` é obrigatória na Shopee e no Mercado Livre e não vale nos outros canais. `attributes` aceita qualquer nome e valor em texto. O formato antigo (um `price`, `unit`, `marketplace`, `url` e `color` por produto) continua aceito e vira um produto com uma oferta.
+- `faq.json`: lista com `id` (único, sem espaços), `question` e `answer`.
+- `redes.json`: lista com `network` (minúsculas), `handle`, `url` e `description`. O item `whatsapp` só precisa de `network` e `description`: o link e o número vêm de `loja.json`.
+- `notas.json` (opcional): lista com `id`, `title` e `text`; informações livres que o atendimento consulta nas dúvidas sobre a loja.
+
+Valide uma pasta com:
+
+```bash
+uv run python -m atendimento_tecidos.content validar conteudo
+```
+
+O nome da loja vem do conteúdo em vigor; os prompts ficam em `src/atendimento_tecidos/prompts/v1/`.
+
+## Portal da loja (`/portal`)
+
+Com `PORTAL_SENHA` (mínimo 8 caracteres), o servidor expõe `/portal`, onde as donas da loja mantêm o conteúdo sozinhas, pelo celular ou pelo computador. Na entrada, informam a senha e o próprio nome (fica registrado em quem enviou, aprovou e publicou).
+
+- **Enviar:** foto (inclusive HEIC do iPhone), PDF (até 20 páginas, com texto ou escaneado), planilha (`.xlsx`, `.csv`), Word (`.docx`) ou texto colado, até 10 MB. O tipo é conferido pelo conteúdo do arquivo. O **agente de entrada** roda em segundo plano: transcreve imagens e PDFs escaneados com um modelo que lê imagem e organiza o material em rascunhos de produto (com as ofertas), pergunta, nota, rede ou dado da loja. O que já existe vira "altera" (só com o que muda); o que falta (preço, canal, link) fica marcado e impede a aprovação. O agente nunca inventa preço: o que não está escrito fica em branco.
+- **Revisar:** cada rascunho mostra o que entra ou o antes e depois; dá para aprovar, editar ou recusar e depois publicar. Um rascunho feito sobre um valor que mudou depois volta como conflito.
+- **Conteúdo:** editar à mão catálogo, perguntas, notas, redes e dados da loja ("Salvar e publicar" ou "Salvar para revisar").
+- **Versões:** histórico de publicações; "Voltar para esta versão" cria uma versão nova (nada é apagado). "Baixar conteúdo (JSON)" exporta no formato dos arquivos acima.
+
+Os arquivos enviados ficam em `STORAGE_DIR/portal/fontes`, nunca têm link público e são apagados 90 dias depois de processados. Os logs mostram só id, tipo, tamanho e status, nunca o conteúdo.
+
+As **notas** publicadas são indexadas (SQLite FTS5, pedaços de ~800 caracteres com título, resumo e palavras-chave gerados pelo modelo); nas dúvidas sobre a loja (`store_question`), o atendimento recebe os 3 trechos mais relevantes e responde só com eles.
+
+Modelos do agente de entrada (precisam de `structured_outputs`; o de imagem, de entrada de imagem): `MODELO_PORTAL` e `MODELO_LEITURA_IMAGEM`, ambos `google/gemini-2.5-flash` por padrão. Sem `OPENROUTER_API_KEY`, o portal funciona só com edição à mão. A avaliação com arquivos reais fica em `evals/ingest/` (veja o README de lá).
 
 ## Pré-requisitos
 
