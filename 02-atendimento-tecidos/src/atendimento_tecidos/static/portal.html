@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="noindex, nofollow">
+<title>{{NOME}} — Portal da loja</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232a3f8f'/%3E%3Cpath d='M8 0v32M16 0v32M24 0v32' stroke='%23d0613f' stroke-width='4'/%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #ffffff;
+  --surface: oklch(0.975 0.006 255);
+  --surface-2: oklch(0.952 0.01 255);
+  --line: oklch(0.905 0.012 255);
+  --line-strong: oklch(0.84 0.016 255);
+  --ink: oklch(0.24 0.03 260);
+  --ink-2: oklch(0.40 0.03 260);
+  --ink-3: oklch(0.50 0.025 260);
+  --indigo: oklch(0.42 0.14 262);
+  --indigo-strong: oklch(0.35 0.13 262);
+  --indigo-soft: oklch(0.955 0.025 262);
+  --madder: oklch(0.58 0.15 35);
+  --ok: oklch(0.50 0.13 152);
+  --ok-soft: oklch(0.96 0.04 152);
+  --bad: oklch(0.52 0.18 27);
+  --bad-soft: oklch(0.965 0.025 27);
+  --warn: oklch(0.50 0.11 70);
+  --warn-soft: oklch(0.97 0.045 85);
+  --warn-line: oklch(0.86 0.09 80);
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --r-sm: 6px;
+  --r: 10px;
+  --r-lg: 16px;
+  --shadow: 0 1px 2px oklch(0.3 0.03 260 / 0.08), 0 2px 8px oklch(0.3 0.03 260 / 0.06);
+  --focus: 0 0 0 3px oklch(0.62 0.15 262 / 0.45);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { min-height: 100%; }
+body { margin: 0; font-family: var(--font); font-size: 1rem; line-height: 1.45; color: var(--ink); background: var(--surface); }
+h1, h2, h3 { margin: 0; line-height: 1.2; }
+p { margin: 0; }
+a { color: var(--indigo); text-underline-offset: 2px; word-break: break-word; }
+button, input, textarea, select { font: inherit; color: inherit; }
+:focus-visible { outline: none; box-shadow: var(--focus); }
+[hidden] { display: none !important; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+  min-height: 2.75rem; padding: 0.5rem 1rem; border-radius: var(--r);
+  border: 1px solid var(--line-strong); background: var(--bg); cursor: pointer; font-weight: 600;
+  transition: background 0.15s var(--ease), border-color 0.15s var(--ease);
+}
+.btn:hover { background: var(--surface); }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn-primary { background: var(--indigo); border-color: var(--indigo); color: #fff; }
+.btn-primary:hover { background: var(--indigo-strong); }
+.btn-ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+.btn-ok:hover { background: oklch(0.44 0.13 152); }
+.btn-danger { color: var(--bad); border-color: oklch(0.85 0.06 27); }
+.btn-danger:hover { background: var(--bad-soft); }
+.btn-small { min-height: 2.25rem; padding: 0.25rem 0.75rem; font-size: 0.9rem; }
+.btn-ghost { border-color: transparent; background: transparent; }
+.field { width: 100%; min-height: 2.75rem; padding: 0.55rem 0.75rem; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--bg); }
+textarea.field { min-height: 6rem; resize: vertical; }
+.field:focus { border-color: var(--indigo); box-shadow: var(--focus); outline: none; }
+label, .label { font-weight: 600; font-size: 0.92rem; display: block; margin-bottom: 0.3rem; }
+.hint { font-size: 0.85rem; color: var(--ink-3); margin-top: 0.25rem; }
+.muted { color: var(--ink-3); }
+.error { color: var(--bad); font-size: 0.92rem; min-height: 1.3em; }
+
+/* ---------- Login ---------- */
+.login { min-height: 100vh; display: grid; place-items: center; padding: 1.5rem; }
+.login-card { width: min(26rem, 100%); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 2rem 1.5rem; box-shadow: var(--shadow); }
+.brand { display: flex; align-items: center; gap: 0.6rem; font-weight: 700; color: var(--indigo); }
+.brand-mark { width: 2rem; height: 2rem; border-radius: 7px; background: var(--indigo); position: relative; overflow: hidden; flex: none; }
+.brand-mark::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 6px, var(--madder) 6px 10px); opacity: 0.9; }
+.login-card h1 { font-size: 1.4rem; margin: 1.25rem 0 0.5rem; }
+.login-card p { color: var(--ink-2); margin-bottom: 1.25rem; }
+.login-card form { display: grid; gap: 1rem; }
+
+/* ---------- Layout ---------- */
+.top { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+.top-inner { max-width: 60rem; margin: 0 auto; padding: 0.6rem 1rem; display: flex; align-items: center; gap: 0.75rem; }
+.top-inner .grow { flex: 1; min-width: 0; }
+.top .who { font-size: 0.85rem; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+nav.tabs { max-width: 60rem; margin: 0 auto; display: flex; gap: 0.25rem; padding: 0 0.5rem; overflow-x: auto; scrollbar-width: none; }
+nav.tabs::-webkit-scrollbar { display: none; }
+.tab { position: relative; flex: none; min-height: 2.75rem; padding: 0 0.85rem; border: 0; background: transparent; cursor: pointer; font-weight: 600; color: var(--ink-2); border-bottom: 3px solid transparent; }
+.tab[aria-selected="true"] { color: var(--indigo); border-bottom-color: var(--indigo); }
+.count { display: inline-grid; place-items: center; min-width: 1.35rem; height: 1.35rem; padding: 0 0.35rem; border-radius: 999px; background: var(--madder); color: #fff; font-size: 0.75rem; margin-left: 0.3rem; }
+main { max-width: 60rem; margin: 0 auto; padding: 1rem 1rem 5rem; display: grid; gap: 1rem; }
+.card { background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 1rem; box-shadow: var(--shadow); display: grid; gap: 0.75rem; }
+.card h2 { font-size: 1.1rem; }
+.row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.row .grow { flex: 1; min-width: 0; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 0.75rem; }
+.stat { background: var(--surface); border-radius: var(--r); padding: 0.75rem; }
+.stat strong { display: block; font-size: 1.6rem; line-height: 1.1; }
+.stat span { font-size: 0.85rem; color: var(--ink-3); }
+.banner { border-radius: var(--r); padding: 0.75rem 0.9rem; background: var(--indigo-soft); color: var(--ink-2); font-size: 0.95rem; }
+.banner.warn { background: var(--warn-soft); border: 1px solid var(--warn-line); color: var(--ink); }
+.banner.ok { background: var(--ok-soft); color: var(--ink); }
+.banner.bad { background: var(--bad-soft); color: var(--bad); }
+
+.pill { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.1rem 0.55rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700; background: var(--surface-2); color: var(--ink-2); white-space: nowrap; }
+.pill.novo { background: var(--ok-soft); color: var(--ok); }
+.pill.altera { background: var(--indigo-soft); color: var(--indigo); }
+.pill.remove { background: var(--bad-soft); color: var(--bad); }
+.pill.ok { background: var(--ok-soft); color: var(--ok); }
+.pill.bad { background: var(--bad-soft); color: var(--bad); }
+.pill.warn { background: var(--warn-soft); color: var(--warn); }
+
+.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.item { border: 1px solid var(--line); border-radius: var(--r); padding: 0.7rem 0.8rem; background: var(--bg); display: grid; gap: 0.35rem; }
+button.item { text-align: left; cursor: pointer; width: 100%; }
+button.item:hover { border-color: var(--line-strong); background: var(--surface); }
+.item .title { font-weight: 600; }
+.item .sub { font-size: 0.88rem; color: var(--ink-3); }
+.offers { display: grid; gap: 0.15rem; font-size: 0.9rem; color: var(--ink-2); }
+
+.draft { border: 1px solid var(--line); border-radius: var(--r); padding: 0.85rem; background: var(--bg); display: grid; gap: 0.55rem; }
+.draft.approved { border-color: oklch(0.80 0.08 152); background: oklch(0.99 0.01 152); }
+.draft .reason { font-size: 0.88rem; color: var(--ink-3); }
+.diff { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 0.75rem; font-size: 0.9rem; margin: 0; }
+.diff dt { font-weight: 600; color: var(--ink-2); }
+.diff dd { margin: 0; overflow-wrap: anywhere; }
+.diff del { color: var(--bad); }
+.diff ins { color: var(--ok); text-decoration: none; font-weight: 600; }
+.group-head { display: flex; align-items: center; gap: 0.5rem; font-weight: 700; margin-top: 0.5rem; }
+
+.subtabs { display: flex; flex-wrap: wrap; gap: 0.25rem; background: var(--surface-2); padding: 0.25rem; border-radius: var(--r); }
+.subtab { min-height: 2.25rem; padding: 0 0.75rem; border: 0; border-radius: var(--r-sm); background: transparent; cursor: pointer; font-weight: 600; color: var(--ink-2); }
+.subtab[aria-selected="true"] { background: var(--bg); color: var(--ink); box-shadow: var(--shadow); }
+
+.drop { border: 2px dashed var(--line-strong); border-radius: var(--r-lg); padding: 1.25rem; text-align: center; display: grid; gap: 0.6rem; justify-items: center; background: var(--surface); }
+.drop.over { border-color: var(--indigo); background: var(--indigo-soft); }
+
+/* ---------- Editor ---------- */
+dialog { border: 0; padding: 0; border-radius: var(--r-lg); width: min(42rem, 100vw - 1rem); max-height: calc(100vh - 1rem); box-shadow: 0 10px 40px oklch(0.2 0.03 260 / 0.3); }
+dialog::backdrop { background: oklch(0.2 0.03 260 / 0.45); }
+.editor { display: flex; flex-direction: column; max-height: calc(100vh - 1rem); }
+.editor-head { padding: 1rem; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 0.5rem; }
+.editor-head h2 { font-size: 1.1rem; flex: 1; }
+.editor-body { padding: 1rem; overflow-y: auto; display: grid; gap: 0.9rem; }
+.editor-foot { padding: 0.75rem 1rem; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; background: var(--surface); }
+.editor-foot .left { margin-right: auto; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+fieldset { border: 1px solid var(--line); border-radius: var(--r); padding: 0.75rem; margin: 0; display: grid; gap: 0.6rem; }
+legend { font-weight: 700; padding: 0 0.3rem; }
+.offer { border: 1px solid var(--line); border-radius: var(--r); padding: 0.65rem; display: grid; gap: 0.5rem; background: var(--surface); }
+.offer-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+.attr { display: grid; grid-template-columns: 1fr 1fr auto; gap: 0.4rem; }
+.toast { position: fixed; left: 50%; bottom: 1.25rem; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 0.7rem 1rem; border-radius: var(--r); box-shadow: var(--shadow); z-index: 20; max-width: calc(100vw - 2rem); }
+
+@media (max-width: 40rem) {
+  .grid2, .offer-grid { grid-template-columns: 1fr 1fr; }
+  .offer-grid .wide { grid-column: 1 / -1; }
+  main { padding: 0.75rem 0.75rem 5rem; }
+  .card { padding: 0.85rem; }
+}
+</style>
+</head>
+<body>
+
+<section class="login" id="login" hidden>
+  <div class="login-card">
+    <div class="brand"><span class="brand-mark"></span>{{NOME}}</div>
+    <h1>Portal da loja</h1>
+    <p>Aqui você atualiza o que o atendimento sabe: produtos, preços, perguntas e avisos.</p>
+    <form id="login-form">
+      <div><label for="login-nome">Seu nome</label><input class="field" id="login-nome" autocomplete="name" required maxlength="60"></div>
+      <div><label for="login-senha">Senha</label><input class="field" id="login-senha" type="password" autocomplete="current-password" required></div>
+      <p class="error" id="login-error" role="alert"></p>
+      <button class="btn btn-primary" type="submit">Entrar</button>
+    </form>
+  </div>
+</section>
+
+<div id="app" hidden>
+  <header class="top">
+    <div class="top-inner">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div class="grow"><strong>{{NOME}}</strong><div class="who" id="who"></div></div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Seções do portal">
+      <button class="tab" role="tab" data-view="inicio">Início</button>
+      <button class="tab" role="tab" data-view="enviar">Enviar</button>
+      <button class="tab" role="tab" data-view="revisar">Revisar<span class="count" id="count-pending" hidden></span></button>
+      <button class="tab" role="tab" data-view="conteudo">Conteúdo</button>
+      <button class="tab" role="tab" data-view="versoes">Versões</button>
+    </nav>
+  </header>
+  <main id="view"></main>
+</div>
+
+<dialog id="editor"><form class="editor" id="editor-form" method="dialog" novalidate>
+  <div class="editor-head"><h2 id="editor-title"></h2><button class="btn btn-ghost btn-small" type="button" id="editor-close" aria-label="Fechar">✕</button></div>
+  <div class="editor-body" id="editor-body"></div>
+  <div class="editor-foot" id="editor-foot"></div>
+</form></dialog>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const view = $("#view");
+  const state = { view: "inicio", options: null, content: null, version: 0, subtab: "catalogo", filter: "", sourceFilter: null, poll: null };
+
+  const TYPE_NAMES = { produto: "Produto", pergunta: "Pergunta", dado_loja: "Dados da loja", rede: "Rede social", nota: "Nota" };
+  const ACTION_NAMES = { novo: "Novo", altera: "Altera", remove: "Remove" };
+  const STATUS = { recebida: ["Na fila", "warn"], lendo: ["Lendo…", "warn"], organizando: ["Organizando…", "warn"], pronta: ["Pronto para revisar", "ok"], falhou: ["Não consegui ler", "bad"] };
+  const FIELD_NAMES = {
+    name: "Nome", category: "Categoria", fabricType: "Tipo do tecido", colors: "Cores", usages: "Usos", attributes: "Características",
+    notes: "Observações", offers: "Onde e por quanto", question: "Pergunta", answer: "Resposta", title: "Título", text: "Texto",
+    network: "Rede", handle: "Perfil", url: "Link", description: "Descrição", nome: "Nome da loja", horario: "Horário",
+    whatsappLink: "Link do WhatsApp", whatsappExibicao: "Número do WhatsApp", emailPrivacidade: "E-mail de privacidade",
+  };
+  const UNIT_TEXT = { metro: "o metro", quilo: "o quilo", "peça": "a peça", rolo: "o rolo", unidade: "a unidade" };
+
+  /* ---------- helpers ---------- */
+  function el(tag, attrs, ...children) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v === null || v === undefined || v === false) continue;
+      if (k === "class") node.className = v;
+      else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2), v);
+      else if (k === "value") node.value = v;
+      else node.setAttribute(k, v === true ? "" : String(v));
+    }
+    for (const c of children.flat(Infinity)) {
+      if (c === null || c === undefined || c === false) continue;
+      node.append(c instanceof Node ? c : document.createTextNode(String(c)));
+    }
+    return node;
+  }
+  const money = (n) => typeof n === "number" ? n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "—";
+  const when = (iso) => iso ? new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "";
+  const channelName = (c) => (state.options?.channels.find((x) => x.value === c) || { label: c || "—" }).label;
+
+  function offerText(o) {
+    const parts = [channelName(o.channel) + ":", money(o.price), UNIT_TEXT[o.unit] || o.unit || ""];
+    if (o.mode === "atacado") parts.push("(atacado)");
+    if (o.minQuantity) parts.push("· mín. " + o.minQuantity);
+    return parts.join(" ");
+  }
+
+  function toast(msg) {
+    const t = $("#toast");
+    t.textContent = msg; t.hidden = false;
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => { t.hidden = true; }, 3500);
+  }
+
+  async function api(path, options = {}) {
+    const init = { credentials: "same-origin", ...options };
+    if (options.json !== undefined) {
+      init.body = JSON.stringify(options.json);
+      init.headers = { "Content-Type": "application/json" };
+    }
+    const res = await fetch(path, init);
+    if (res.status === 401 && path !== "/portal/api/entrar") { showLogin(); throw new Error("Entre de novo com a senha."); }
+    const type = res.headers.get("content-type") || "";
+    const raw = res.status === 204 ? "" : await res.text();
+    let body = null;
+    if (raw && type.includes("json")) { try { body = JSON.parse(raw); } catch { body = null; } }
+    if (!res.ok) {
+      const detail = body?.detail || (body?.errors || []).join("\n") || "Algo deu errado. Tente de novo.";
+      const err = new Error(typeof detail === "string" ? detail : "Confira os campos e tente de novo.");
+      err.body = body; err.status = res.status;
+      throw err;
+    }
+    return body;
+  }
+
+  /* ---------- login ---------- */
+  function showLogin() {
+    $("#app").hidden = true; $("#login").hidden = false;
+    $("#login-nome").value = localStorage.getItem("portal-nome") || "";
+  }
+  $("#login-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const nome = $("#login-nome").value.trim();
+    $("#login-error").textContent = "";
+    try {
+      await api("/portal/api/entrar", { method: "POST", json: { senha: $("#login-senha").value, nome } });
+      localStorage.setItem("portal-nome", nome);
+      $("#login-senha").value = "";
+      start();
+    } catch (err) { $("#login-error").textContent = err.message; }
+  });
+
+  async function start() {
+    try {
+      const session = await api("/portal/api/sessao");
+      state.options = await api("/portal/api/opcoes");
+      $("#who").textContent = "Usando como " + session.nome;
+      $("#login").hidden = true; $("#app").hidden = false;
+      go(location.hash.slice(1) || "inicio");
+    } catch { showLogin(); }
+  }
+
+  /* ---------- navegação ---------- */
+  for (const tab of document.querySelectorAll(".tab")) tab.addEventListener("click", () => go(tab.dataset.view));
+  window.addEventListener("hashchange", () => { const v = location.hash.slice(1); if (v && v !== state.view) go(v); });
+
+  async function go(name) {
+    if (!VIEWS[name]) name = "inicio";
+    state.view = name;
+    if (location.hash.slice(1) !== name) history.replaceState(null, "", "#" + name);
+    for (const tab of document.querySelectorAll(".tab")) tab.setAttribute("aria-selected", String(tab.dataset.view === name));
+    clearInterval(state.poll); state.poll = null;
+    await render();
+  }
+  async function render() {
+    try { await VIEWS[state.view](); }
+    catch (err) { view.replaceChildren(el("div", { class: "banner bad" }, err.message)); }
+    refreshCount();
+  }
+  async function refreshCount() {
+    try {
+      const drafts = await api("/portal/api/rascunhos?status=pendente");
+      const badge = $("#count-pending");
+      badge.textContent = drafts.length; badge.hidden = !drafts.length;
+    } catch { /* sem contagem */ }
+  }
+  async function loadContent() {
+    const data = await api("/portal/api/conteudo");
+    state.content = data.conteudo; state.version = data.versao;
+    return data.conteudo;
+  }
+
+  /* ---------- Início ---------- */
+  async function viewInicio() {
+    const s = await api("/portal/api/resumo");
+    const nodes = [];
+    if (s.pendentes || s.aprovados) {
+      nodes.push(el("div", { class: "banner warn row" },
+        el("span", { class: "grow" }, `${s.pendentes} rascunho(s) esperando revisão` + (s.aprovados ? ` e ${s.aprovados} aprovado(s) para publicar.` : ".")),
+        el("button", { class: "btn btn-primary btn-small", onclick: () => go("revisar") }, "Revisar")));
+    }
+    nodes.push(el("section", { class: "card" },
+      el("h2", null, "O que o atendimento sabe hoje"),
+      el("div", { class: "stats" },
+        stat(s.produtos, "produtos"), stat(s.perguntas, "perguntas frequentes"), stat(s.notas, "notas"), stat(s.redes, "redes e contatos")),
+      el("p", { class: "muted" }, `Versão ${s.versao} em vigor. Tudo o que for publicado vale na próxima mensagem das clientes.`)));
+    nodes.push(el("section", { class: "card" },
+      el("h2", null, "Atualizar"),
+      el("div", { class: "row" },
+        el("button", { class: "btn btn-primary", onclick: () => go("enviar") }, "Enviar foto, arquivo ou texto"),
+        el("button", { class: "btn", onclick: () => go("conteudo") }, "Editar à mão"))));
+    if (s.envios.length) nodes.push(el("section", { class: "card" }, el("h2", null, "Últimos envios"), sourcesList(s.envios)));
+    view.replaceChildren(...nodes);
+    pollIfReading(s.envios);
+  }
+  const stat = (n, label) => el("div", { class: "stat" }, el("strong", null, n), el("span", null, label));
+
+  function sourcesList(sources) {
+    return el("ul", { class: "list" }, sources.map((src) => {
+      const [label, cls] = STATUS[src.status] || [src.status, ""];
+      const name = src.kind === "texto" ? "Texto escrito" : (src.filename || "Arquivo");
+      return el("li", { class: "item" },
+        el("div", { class: "row" },
+          el("span", { class: "title grow" }, name),
+          el("span", { class: "pill " + cls }, label)),
+        el("div", { class: "sub" }, `${when(src.created_at)} · ${src.author}`),
+        src.error ? el("div", { class: "sub", style: "color:var(--bad)" }, src.error) : null,
+        el("div", { class: "row" },
+          src.status === "pronta" ? el("button", { class: "btn btn-small", onclick: () => { state.sourceFilter = src.id; go("revisar"); } }, "Ver rascunhos") : null,
+          src.kind === "arquivo" ? el("a", { class: "btn btn-small btn-ghost", href: `/portal/api/fontes/${src.id}/arquivo`, target: "_blank", rel: "noopener" }, "Ver arquivo") : null));
+    }));
+  }
+  function pollIfReading(sources) {
+    const busy = sources.some((s) => !["pronta", "falhou"].includes(s.status));
+    if (busy && !state.poll) state.poll = setInterval(() => { if (!document.querySelector("dialog[open]")) render(); }, 4000);
+    if (!busy && state.poll) { clearInterval(state.poll); state.poll = null; }
+  }
+
+  /* ---------- Enviar ---------- */
+  async function viewEnviar() {
+    const s = await api("/portal/api/resumo");
+    const fileInput = el("input", { type: "file", id: "arquivo", accept: "image/*,.heic,.pdf,.xlsx,.csv,.docx,.txt,.md", hidden: true });
+    const chosen = el("p", { class: "muted" }, "Foto da tabela de preços, planilha, PDF, documento ou texto (até 10 MB).");
+    const sendFile = el("button", { class: "btn btn-primary", disabled: true, type: "button" }, "Enviar arquivo");
+    const drop = el("div", { class: "drop" },
+      el("strong", null, "Tirar foto ou escolher arquivo"), chosen,
+      el("div", { class: "row" }, el("label", { class: "btn", for: "arquivo", style: "margin:0" }, "Escolher"), sendFile), fileInput);
+    fileInput.addEventListener("change", () => {
+      const f = fileInput.files[0];
+      chosen.textContent = f ? `${f.name} (${(f.size / 1024 / 1024).toFixed(1)} MB)` : "Nenhum arquivo escolhido.";
+      sendFile.disabled = !f;
+    });
+    drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
+    drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+    drop.addEventListener("drop", (e) => {
+      e.preventDefault(); drop.classList.remove("over");
+      if (e.dataTransfer.files.length) { fileInput.files = e.dataTransfer.files; fileInput.dispatchEvent(new Event("change")); }
+    });
+    sendFile.addEventListener("click", () => submit(() => { const fd = new FormData(); fd.append("arquivo", fileInput.files[0]); return fd; }, sendFile));
+
+    const text = el("textarea", { class: "field", id: "texto", rows: 5, placeholder: "Ex.: A partir de janeiro o frete é grátis acima de 300 reais. O linho listrado na loja sai a 89 o quilo." });
+    const sendText = el("button", { class: "btn btn-primary", type: "button" }, "Enviar texto");
+    sendText.addEventListener("click", () => {
+      if (!text.value.trim()) { toast("Escreva alguma coisa antes de enviar."); return; }
+      submit(() => { const fd = new FormData(); fd.append("texto", text.value); return fd; }, sendText);
+    });
+
+    async function submit(build, button) {
+      button.disabled = true;
+      try {
+        const res = await api("/portal/api/fontes", { method: "POST", body: build() });
+        toast(res.duplicate ? `Esse arquivo já foi enviado em ${when(res.duplicate.created_at)}; li de novo.` : "Recebido! Estou lendo… você pode sair desta tela.");
+        render();
+      } catch (err) { toast(err.message); button.disabled = false; }
+    }
+
+    const nodes = [];
+    if (!s.leituraDisponivel) nodes.push(el("div", { class: "banner warn" }, "A leitura automática de arquivos não está ligada neste servidor. Você ainda pode editar tudo à mão em Conteúdo."));
+    nodes.push(el("section", { class: "card" }, el("h2", null, "Enviar arquivo ou foto"), drop));
+    nodes.push(el("section", { class: "card" }, el("h2", null, "Escrever ou colar texto"),
+      el("div", null, el("label", { for: "texto" }, "O que mudou ou o que o atendimento precisa saber"), text), el("div", { class: "row" }, sendText)));
+    nodes.push(el("div", { class: "banner" }, "Não envie dados de clientes (CPF, telefone, endereço). Nada entra no atendimento antes de você revisar e publicar."));
+    const sources = await api("/portal/api/fontes");
+    if (sources.length) nodes.push(el("section", { class: "card" }, el("h2", null, "Seus envios"), sourcesList(sources)));
+    view.replaceChildren(...nodes);
+    pollIfReading(sources);
+  }
+
+  /* ---------- Revisar ---------- */
+  async function viewRevisar() {
+    const [pending, approved, sources] = await Promise.all([
+      api("/portal/api/rascunhos?status=pendente"), api("/portal/api/rascunhos?status=aprovado"), api("/portal/api/fontes"),
+    ]);
+    await loadContent();
+    const filter = state.sourceFilter;
+    const keep = (d) => filter == null || d.sourceId === filter;
+    const pend = pending.filter(keep), appr = approved.filter(keep);
+    const complete = pend.filter((d) => !d.missing.length && !d.conflict).length;
+    const nodes = [];
+    if (filter != null) {
+      const src = sources.find((s) => s.id === filter);
+      nodes.push(el("div", { class: "banner row" },
+        el("span", { class: "grow" }, "Mostrando só os rascunhos de: " + (src?.filename || (src?.kind === "texto" ? "texto escrito" : "envio " + filter))),
+        el("button", { class: "btn btn-small", onclick: () => { state.sourceFilter = null; render(); } }, "Ver todos")));
+    }
+    nodes.push(el("section", { class: "card" },
+      el("div", { class: "row" },
+        el("h2", { class: "grow" }, "Revisar e publicar"),
+        el("button", { class: "btn btn-small", disabled: !complete, onclick: approveComplete }, `Aprovar todos os completos (${complete})`),
+        el("button", { class: "btn btn-ok btn-small", disabled: !approved.length, onclick: publish }, `Publicar (${approved.length})`)),
+      el("p", { class: "muted" }, "Aprove o que estiver certo, edite o que precisar e depois publique. Só o que foi publicado vale no atendimento.")));
+    if (!pend.length && !appr.length) nodes.push(el("div", { class: "banner ok" }, "Nada esperando revisão."));
+    const groups = new Map();
+    for (const d of [...pend, ...appr]) {
+      const key = d.sourceId ?? "manual";
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(d);
+    }
+    for (const [key, drafts] of groups) {
+      const src = sources.find((s) => s.id === key);
+      const label = key === "manual" ? "Edições e itens sem arquivo" : (src?.filename || (src?.kind === "texto" ? "Texto escrito" : "Envio " + key));
+      nodes.push(el("div", { class: "group-head" }, label,
+        src?.kind === "arquivo" ? el("a", { href: `/portal/api/fontes/${src.id}/arquivo`, target: "_blank", rel: "noopener", class: "btn btn-ghost btn-small" }, "Ver arquivo") : null));
+      nodes.push(el("div", { class: "list" }, drafts.map(draftCard)));
+    }
+    view.replaceChildren(...nodes);
+  }
+
+  function draftCard(d) {
+    const approvedNow = d.status === "aprovado";
+    const head = el("div", { class: "row" },
+      el("span", { class: "pill " + d.action }, `${ACTION_NAMES[d.action]} · ${TYPE_NAMES[d.type]}`),
+      el("strong", { class: "grow" }, d.title || summaryTitle(d)),
+      approvedNow ? el("span", { class: "pill ok" }, "Aprovado") : null);
+    const body = [];
+    if (d.reason) body.push(el("p", { class: "reason" }, d.reason));
+    if (d.action === "altera") body.push(diffList(d.payload.changes || {}, d.current || {}));
+    else if (d.action === "novo") body.push(itemSummary(d.type, d.result));
+    else body.push(el("p", null, "Sai do conteúdo: ", el("strong", null, summaryTitle({ ...d, result: d.current }))));
+    if (d.conflict) body.push(el("div", { class: "banner warn" }, "Este item mudou depois que o rascunho foi feito. Abra em Editar, confira e salve de novo."));
+    if (d.missing.length) body.push(el("div", { class: "banner warn" }, "Falta preencher: " + d.missing.join(", ")));
+    const actions = el("div", { class: "row" },
+      !approvedNow ? el("button", { class: "btn btn-ok btn-small", disabled: !!(d.missing.length || d.conflict), onclick: () => decide(d, "aprovar") }, "Aprovar") : null,
+      d.action !== "remove" ? el("button", { class: "btn btn-small", onclick: () => openEditor({ type: d.type, item: d.result || {}, draft: d }) }, "Editar") : null,
+      el("button", { class: "btn btn-danger btn-small", onclick: () => decide(d, "recusar") }, "Recusar"));
+    return el("article", { class: "draft" + (approvedNow ? " approved" : "") }, head, body, actions);
+  }
+
+  function summaryTitle(d) {
+    const r = d.result || d.current || {};
+    return r.name || r.question || r.title || r.network || (d.type === "dado_loja" ? "Dados da loja" : "");
+  }
+
+  function show(value) {
+    if (value === null || value === undefined || value === "") return "—";
+    if (Array.isArray(value)) {
+      if (value.length && typeof value[0] === "object") return value.map((o) => o.channel ? offerText(o) : JSON.stringify(o)).join("; ");
+      return value.join(", ") || "—";
+    }
+    if (typeof value === "object") return Object.entries(value).map(([k, v]) => `${k}: ${v}`).join("; ") || "—";
+    return String(value);
+  }
+  function diffList(changes, current) {
+    return el("dl", { class: "diff" }, Object.entries(changes).map(([k, v]) => [
+      el("dt", null, FIELD_NAMES[k] || k),
+      el("dd", null, el("del", null, show(current[k])), " → ", el("ins", null, show(v)))]));
+  }
+  function itemSummary(type, item) {
+    item = item || {};
+    if (type === "produto") {
+      return el("div", { class: "offers" },
+        el("span", null, [item.category, item.fabricType, show(item.colors)].filter((x) => x && x !== "—").join(" · ")),
+        (item.offers || []).map((o) => el("span", null, offerText(o) + (o.url ? " · com link" : ""))),
+        Object.keys(item.attributes || {}).length ? el("span", null, show(item.attributes)) : null);
+    }
+    if (type === "pergunta") return el("p", null, item.answer || "—");
+    if (type === "nota") return el("p", { style: "white-space:pre-wrap" }, item.text || "—");
+    if (type === "rede") return el("p", null, [item.handle, item.url].filter(Boolean).join(" · "));
+    return el("p", null, show(item));
+  }
+
+  async function decide(d, action) {
+    try { await api(`/portal/api/rascunhos/${d.id}/${action}`, { method: "POST" }); render(); }
+    catch (err) { toast(err.message); }
+  }
+  async function approveComplete() {
+    try { const r = await api("/portal/api/rascunhos/aprovar-completos", { method: "POST" }); toast(`${r.aprovados} aprovado(s).`); render(); }
+    catch (err) { toast(err.message); }
+  }
+  async function publish() {
+    try {
+      const r = await api("/portal/api/publicar", { method: "POST" });
+      if (r.version) toast(`Publicado! Versão ${r.version}: ${r.summary}.` + (r.conflicts.length ? ` ${r.conflicts.length} voltou para revisão.` : ""));
+      else toast("Nada publicado: os itens mudaram e voltaram para revisão.");
+      render();
+    } catch (err) { toast(err.message); }
+  }
+
+  /* ---------- Conteúdo ---------- */
+  const SECTIONS = [
+    ["catalogo", "Catálogo", "produto"], ["faq", "Perguntas", "pergunta"], ["notas", "Notas", "nota"],
+    ["redes", "Redes", "rede"], ["loja", "Loja", "dado_loja"],
+  ];
+  async function viewConteudo() {
+    const content = await loadContent();
+    const tabs = el("div", { class: "subtabs", role: "tablist" }, SECTIONS.map(([key, label]) =>
+      el("button", { class: "subtab", role: "tab", "aria-selected": String(state.subtab === key), onclick: () => { state.subtab = key; state.filter = ""; render(); } }, label)));
+    const [key, , type] = SECTIONS.find((s) => s[0] === state.subtab);
+    const box = el("section", { class: "card" }, tabs);
+    if (key === "loja") {
+      box.append(el("dl", { class: "diff" }, ["nome", "horario", "whatsappExibicao", "whatsappLink", "emailPrivacidade"].map((k) => [
+        el("dt", null, FIELD_NAMES[k]), el("dd", null, show(content.loja[k]))])),
+        el("div", { class: "row" }, el("button", { class: "btn btn-primary", onclick: () => openEditor({ type, item: content.loja, key: "loja" }) }, "Editar dados da loja")));
+    } else {
+      const items = content[key] || [];
+      const search = el("input", { class: "field", type: "search", placeholder: "Buscar…", value: state.filter, "aria-label": "Buscar" });
+      const list = el("div", { class: "list" });
+      const draw = () => {
+        const q = state.filter.toLowerCase();
+        const shown = items.filter((i) => !q || JSON.stringify(i).toLowerCase().includes(q));
+        list.replaceChildren(...(shown.length ? shown.map((i) => contentRow(type, i)) : [el("p", { class: "muted" }, "Nada por aqui.")]));
+      };
+      search.addEventListener("input", () => { state.filter = search.value; draw(); });
+      draw();
+      const newLabel = { produto: "+ Novo produto", pergunta: "+ Nova pergunta", nota: "+ Nova nota", rede: "+ Nova rede" }[type];
+      box.append(el("div", { class: "row" }, el("div", { class: "grow" }, search), el("button", { class: "btn btn-primary", onclick: () => openEditor({ type, item: blank(type) }) }, newLabel)), list);
+      if (key === "notas") box.append(el("p", { class: "hint" }, "Notas são informações livres que o atendimento consulta para responder dúvidas (ex.: estacionamento, corte mínimo, encomendas)."));
+    }
+    view.replaceChildren(box);
+  }
+  function keyOf(type, item) { return type === "rede" ? item.network : String(item.id); }
+  function contentRow(type, item) {
+    const title = item.name || item.question || item.title || item.network;
+    let sub = null;
+    if (type === "produto") sub = el("div", { class: "offers" }, el("span", null, [item.category, item.fabricType].join(" · ")), (item.offers || []).map((o) => el("span", null, offerText(o))));
+    else if (type === "pergunta") sub = el("div", { class: "sub" }, item.answer);
+    else if (type === "nota") sub = el("div", { class: "sub" }, (item.text || "").slice(0, 140));
+    else if (type === "rede") sub = el("div", { class: "sub" }, item.handle || item.description);
+    return el("button", { class: "item", type: "button", onclick: () => openEditor({ type, item, key: keyOf(type, item) }) }, el("span", { class: "title" }, title), sub);
+  }
+  function blank(type) {
+    if (type === "produto") return { name: "", category: "", fabricType: "", colors: [], usages: [], attributes: {}, notes: "", offers: [{ channel: "loja", price: null, unit: "metro", mode: "varejo" }] };
+    if (type === "pergunta") return { question: "", answer: "" };
+    if (type === "nota") return { title: "", text: "" };
+    if (type === "rede") return { network: "", handle: "", url: "", description: "" };
+    return {};
+  }
+
+  /* ---------- Editor ---------- */
+  const dialog = $("#editor");
+  $("#editor-close").addEventListener("click", () => dialog.close());
+
+  function input(name, label, value, attrs = {}) {
+    const id = "f-" + name + "-" + Math.random().toString(36).slice(2, 7);
+    const { textarea, wide, hintText, ...rest } = attrs;
+    const field = el(textarea ? "textarea" : "input", { class: "field", id, name, ...rest });
+    field.value = value ?? "";
+    return el("div", { class: wide ? "wide" : null }, el("label", { for: id }, label), field, hintText ? el("p", { class: "hint" }, hintText) : null);
+  }
+  function select(name, label, value, options) {
+    const id = "f-" + name + "-" + Math.random().toString(36).slice(2, 7);
+    const s = el("select", { class: "field", id, name }, options.map(([v, l]) => el("option", { value: v }, l)));
+    s.value = value ?? options[0][0];
+    return el("div", null, el("label", { for: id }, label), s);
+  }
+
+  function offerRow(o = {}) {
+    const box = el("div", { class: "offer" });
+    const channel = select("channel", "Onde", o.channel || "loja", state.options.channels.map((c) => [c.value, c.label]));
+    const link = input("url", "Link do anúncio", o.url, { type: "url", inputmode: "url", wide: true, placeholder: "https://" });
+    const toggle = () => { link.hidden = !state.options.online.includes(channel.querySelector("select").value); };
+    channel.querySelector("select").addEventListener("change", toggle);
+    box.append(
+      el("div", { class: "offer-grid" },
+        channel,
+        input("price", "Preço (R$)", o.price ?? "", { type: "number", step: "0.01", min: "0", inputmode: "decimal" }),
+        select("unit", "Vendido por", o.unit || "metro", state.options.units.map((u) => [u, u])),
+        select("mode", "Varejo ou atacado", o.mode || "varejo", [["varejo", "Varejo"], ["atacado", "Atacado"]]),
+        input("minQuantity", "Quantidade mínima", o.minQuantity, { placeholder: "ex.: 3 metros, rolo fechado" }),
+        el("div", { class: "row", style: "align-items:end" }, el("button", { class: "btn btn-danger btn-small", type: "button", onclick: () => box.remove() }, "Tirar"))),
+      link);
+    toggle();
+    return box;
+  }
+  function attrRow(name = "", value = "") {
+    const row = el("div", { class: "attr" },
+      el("input", { class: "field", placeholder: "ex.: largura", value: name, "aria-label": "Nome da característica", "data-attr": "name" }),
+      el("input", { class: "field", placeholder: "ex.: 1,40 m", value: value, "aria-label": "Valor", "data-attr": "value" }),
+      el("button", { class: "btn btn-danger btn-small", type: "button", "aria-label": "Tirar característica", onclick: () => row.remove() }, "✕"));
+    return row;
+  }
+
+  function buildForm(type, item) {
+    const body = $("#editor-body");
+    body.replaceChildren();
+    if (type === "produto") {
+      const categories = [...new Set((state.content?.catalogo || []).map((p) => p.category))];
+      const dl = el("datalist", { id: "cats" }, categories.map((c) => el("option", { value: c })));
+      const offers = el("div", { id: "offers", style: "display:grid;gap:0.5rem" }, (item.offers?.length ? item.offers : [{}]).map(offerRow));
+      const attrs = el("div", { id: "attrs", style: "display:grid;gap:0.4rem" }, Object.entries(item.attributes || {}).map(([k, v]) => attrRow(k, v)));
+      body.append(
+        input("name", "Nome do produto", item.name, { required: true }),
+        el("div", { class: "grid2" },
+          input("category", "Categoria", item.category, { list: "cats", hintText: "ex.: Linho, Alfaiataria, Peças prontas" }),
+          input("fabricType", "Tipo do tecido", item.fabricType, { hintText: "ex.: linho, crepe, colete" })), dl,
+        el("div", { class: "grid2" },
+          input("colors", "Cores", (item.colors || []).join(", "), { hintText: "separe por vírgula" }),
+          input("usages", "Usos", (item.usages || []).join(", "), { hintText: "ex.: vestidos, cortinas" })),
+        el("fieldset", null, el("legend", null, "Onde e por quanto vende"), offers,
+          el("button", { class: "btn btn-small", type: "button", onclick: () => offers.append(offerRow()) }, "+ Adicionar outro jeito de vender")),
+        el("fieldset", null, el("legend", null, "Características"), attrs,
+          el("button", { class: "btn btn-small", type: "button", onclick: () => attrs.append(attrRow()) }, "+ Adicionar característica"),
+          el("p", { class: "hint" }, "Largura, composição, gramatura, rendimento… o que for útil para a cliente.")),
+        input("notes", "Observações", item.notes, { textarea: true, rows: 2 }));
+    } else if (type === "pergunta") {
+      body.append(input("question", "Pergunta", item.question), input("answer", "Resposta", item.answer, { textarea: true, rows: 5 }));
+    } else if (type === "nota") {
+      body.append(input("title", "Título", item.title), input("text", "Texto", item.text, { textarea: true, rows: 8, hintText: "Escreva como explicaria para uma cliente." }));
+    } else if (type === "rede") {
+      body.append(input("network", "Rede (ex.: instagram)", item.network), input("handle", "Perfil", item.handle), input("url", "Link", item.url, { type: "url" }), input("description", "Descrição", item.description, { textarea: true, rows: 2 }));
+    } else {
+      body.append(input("nome", "Nome da loja", item.nome), input("horario", "Horário de atendimento", item.horario, { textarea: true, rows: 2 }),
+        el("div", { class: "grid2" }, input("whatsappExibicao", "Número do WhatsApp", item.whatsappExibicao), input("whatsappLink", "Link do WhatsApp", item.whatsappLink, { placeholder: "https://wa.me/55..." })),
+        input("emailPrivacidade", "E-mail para pedidos de privacidade (opcional)", item.emailPrivacidade, { type: "email" }));
+    }
+  }
+
+  function readForm(type, original) {
+    const body = $("#editor-body");
+    const val = (name) => body.querySelector(`[name="${name}"]`)?.value.trim() ?? "";
+    const list = (name) => val(name).split(",").map((x) => x.trim()).filter(Boolean);
+    if (type === "produto") {
+      const offers = [...body.querySelectorAll(".offer")].map((box) => {
+        const get = (n) => box.querySelector(`[name="${n}"]`).value.trim();
+        const o = { channel: get("channel"), price: get("price") === "" ? null : Number(get("price").replace(",", ".")), unit: get("unit"), mode: get("mode") };
+        if (get("minQuantity")) o.minQuantity = get("minQuantity");
+        if (state.options.online.includes(o.channel) && get("url")) o.url = get("url");
+        return o;
+      });
+      const attributes = {};
+      for (const row of body.querySelectorAll(".attr")) {
+        const k = row.querySelector('[data-attr="name"]').value.trim(), v = row.querySelector('[data-attr="value"]').value.trim();
+        if (k && v) attributes[k] = v;
+      }
+      return { ...original, name: val("name"), category: val("category"), fabricType: val("fabricType"), colors: list("colors"), usages: list("usages"), attributes, notes: val("notes"), offers };
+    }
+    const fields = { pergunta: ["question", "answer"], nota: ["title", "text"], rede: ["network", "handle", "url", "description"], dado_loja: ["nome", "horario", "whatsappExibicao", "whatsappLink", "emailPrivacidade"] }[type];
+    const out = { ...original };
+    for (const f of fields) out[f] = val(f);
+    if (type === "rede") out.network = out.network.toLowerCase();
+    return out;
+  }
+
+  function openEditor({ type, item, key = null, draft = null }) {
+    const isNew = !key && !draft;
+    const names = { produto: "produto", pergunta: "pergunta", nota: "nota", rede: "rede", dado_loja: "dados da loja" };
+    $("#editor-title").textContent = draft ? "Editar rascunho" : (isNew ? "Novo: " : "Editar: ") + names[type];
+    buildForm(type, item);
+    const foot = $("#editor-foot");
+    const errorBox = el("p", { class: "error", role: "alert", style: "width:100%" });
+    const busy = (fn) => async () => {
+      for (const b of foot.querySelectorAll("button")) b.disabled = true;
+      errorBox.textContent = "";
+      try { await fn(); } catch (err) { errorBox.textContent = err.message; }
+      for (const b of foot.querySelectorAll("button")) b.disabled = false;
+    };
+    const action = isNew ? "novo" : "altera";
+    const save = (publicar) => busy(async () => {
+      const data = readForm(type, item);
+      const r = await api("/portal/api/rascunhos", { method: "POST", json: { type, action, targetKey: key, item: data, publicar } });
+      dialog.close();
+      if (publicar) toast(`Publicado! Versão ${r.version}.`);
+      else toast(r.missing?.length ? "Salvo para revisar. Falta: " + r.missing.join(", ") : "Salvo para revisar.");
+      render();
+    });
+    const nodes = [errorBox];
+    if (draft) {
+      nodes.push(el("button", { class: "btn", type: "button", onclick: () => dialog.close() }, "Cancelar"),
+        el("button", { class: "btn btn-primary", type: "button", onclick: busy(async () => {
+          const r = await api(`/portal/api/rascunhos/${draft.id}`, { method: "PUT", json: { item: readForm(type, item) } });
+          dialog.close();
+          toast(r.missing.length ? "Salvo. Ainda falta: " + r.missing.join(", ") : "Salvo. Agora é só aprovar.");
+          render();
+        }) }, "Salvar rascunho"));
+    } else {
+      if (!isNew && type !== "dado_loja") {
+        nodes.push(el("button", { class: "btn btn-danger left", type: "button", onclick: busy(async () => {
+          if (!confirm("Tirar este item do atendimento?")) return;
+          await api("/portal/api/rascunhos", { method: "POST", json: { type, action: "remove", targetKey: key, publicar: true } });
+          dialog.close(); toast("Removido e publicado."); render();
+        }) }, "Remover"));
+      }
+      nodes.push(el("button", { class: "btn", type: "button", onclick: save(false) }, "Salvar para revisar"),
+        el("button", { class: "btn btn-primary", type: "button", onclick: save(true) }, "Salvar e publicar"));
+    }
+    foot.replaceChildren(...nodes);
+    dialog.showModal();
+  }
+
+  /* ---------- Versões ---------- */
+  async function viewVersoes() {
+    const data = await api("/portal/api/versoes");
+    view.replaceChildren(el("section", { class: "card" },
+      el("div", { class: "row" }, el("h2", { class: "grow" }, "Histórico de publicações"),
+        el("a", { class: "btn btn-small", href: "/portal/api/exportar" }, "Baixar conteúdo (JSON)")),
+      el("ul", { class: "list" }, data.versoes.map((v) => el("li", { class: "item" },
+        el("div", { class: "row" }, el("strong", { class: "grow" }, `Versão ${v.id}`), v.id === data.atual ? el("span", { class: "pill ok" }, "Em vigor") : null),
+        el("div", { class: "sub" }, `${when(v.publishedAt)} · ${v.publishedBy}`),
+        el("div", null, v.summary),
+        v.id !== data.atual ? el("div", { class: "row" }, el("button", { class: "btn btn-small", onclick: async () => {
+          if (!confirm(`Voltar o atendimento para a versão ${v.id}? Isso cria uma versão nova; nada é apagado.`)) return;
+          try { const r = await api(`/portal/api/versoes/${v.id}/restaurar`, { method: "POST" }); toast(`Pronto: versão ${r.versao} em vigor.`); render(); }
+          catch (err) { toast(err.message); }
+        } }, "Voltar para esta versão")) : null)))));
+  }
+
+  const VIEWS = { inicio: viewInicio, enviar: viewEnviar, revisar: viewRevisar, conteudo: viewConteudo, versoes: viewVersoes };
+  start();
+})();
+</script>
+</body>
+</html>

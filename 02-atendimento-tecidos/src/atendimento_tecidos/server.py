@@ -149,6 +149,7 @@ def create_app(
     whatsapp_config: WhatsAppConfig | None = None,
     settings: Settings | None = None,
     sandbox=None,
+    publisher=None,
 ) -> FastAPI:
     """Sem `graph`, monta tudo a partir do ambiente (produção); com `graph`, usa o que foi dado (testes).
 
@@ -169,6 +170,8 @@ def create_app(
     app.state.settings = settings
     app.state.whatsapp_config = whatsapp_config
     app.state.sandbox = sandbox
+    app.state.publisher = publisher
+    app.state.ingest = None
     if whatsapp_config is not None:
         app.include_router(create_webhook_router(whatsapp_config))
 
@@ -184,6 +187,11 @@ def create_app(
         from atendimento_tecidos.sandbox import create_sandbox_router
 
         app.include_router(create_sandbox_router(settings.test_password))
+
+    if settings.portal_password:
+        from atendimento_tecidos.portal.router import create_portal_router
+
+        app.include_router(create_portal_router(settings.portal_password))
 
     if settings.enable_demo:
         _add_demo_routes(app, report_file)

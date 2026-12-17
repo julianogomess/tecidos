@@ -153,6 +153,7 @@ class Settings:
     storage_dir: str = "var"
     enable_demo: bool = False
     test_password: str = ""  # TESTE_SENHA: liga a página de testes /teste
+    portal_password: str = ""  # PORTAL_SENHA: liga o portal da loja /portal
 
 
 def _int_env(name: str, default: int) -> int:
@@ -176,8 +177,12 @@ def load_settings() -> Settings:
     test_password = os.environ.get("TESTE_SENHA", "").strip()
     if test_password and len(test_password) < MIN_TEST_PASSWORD:
         raise ValueError(f"TESTE_SENHA precisa de pelo menos {MIN_TEST_PASSWORD} caracteres")
+    portal_password = os.environ.get("PORTAL_SENHA", "").strip()
+    if portal_password and len(portal_password) < MIN_TEST_PASSWORD:
+        raise ValueError(f"PORTAL_SENHA precisa de pelo menos {MIN_TEST_PASSWORD} caracteres")
     return Settings(
         test_password=test_password,
+        portal_password=portal_password,
         session_timeout_hours=_int_env("SESSION_TIMEOUT_HOURS", 12),
         handoff_hours=_int_env("HANDOFF_HOURS", 24),
         rate_limit_per_hour=_int_env("RATE_LIMIT_PER_HOUR", 30),

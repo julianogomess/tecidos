@@ -65,6 +65,7 @@ dependencies = [
     { name = "langgraph-checkpoint-sqlite" },
     { name = "pydantic" },
     { name = "python-dotenv" },
+    { name = "python-multipart" },
     { name = "truststore" },
     { name = "uvicorn", extra = ["standard"] },
 ]
@@ -88,6 +89,7 @@ requires-dist = [
     { name = "langgraph-checkpoint-sqlite", specifier = ">=3.2.0" },
     { name = "pydantic" },
     { name = "python-dotenv" },
+    { name = "python-multipart", specifier = ">=0.0.34" },
     { name = "truststore", specifier = ">=0.10.5" },
     { name = "uvicorn", extras = ["standard"] },
 ]
