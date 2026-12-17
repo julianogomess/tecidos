@@ -8,10 +8,7 @@ from atendimento_tecidos.graph.nodes.product_recommendation import (
 from atendimento_tecidos.graph.nodes.social_media import create_social_media_node
 from atendimento_tecidos.services.catalog_service import CatalogService
 from atendimento_tecidos.services.faq_service import FaqService
-from atendimento_tecidos.services.social_media_service import (
-    SOCIAL_MEDIA,
-    SocialMediaService,
-)
+from atendimento_tecidos.services.social_media_service import SocialMediaService, social_links
 from atendimento_tecidos.services.support_service import SupportService
 
 
@@ -76,7 +73,7 @@ async def test_social_all_networks_when_blank():
     """Redes sociais sem rede informada devolve todas as redes."""
     out = await create_social_media_node(SocialMediaService())({"socialNetwork": "  "})
     assert out["actionSuccess"] is True
-    assert len(out["actionData"]) == len(SOCIAL_MEDIA)
+    assert len(out["actionData"]) == len(social_links())
 
 
 async def test_social_single_network():
@@ -99,11 +96,11 @@ async def test_social_unknown_network_lists_available():
 async def test_product_success():
     """Recomendação de produtos com filtros válidos devolve os tecidos encontrados."""
     out = await create_product_recommendation_node(CatalogService())(
-        {"color": "azul", "marketplace": "mercado_livre"}
+        {"color": "azul", "channel": "mercado_livre"}
     )
     assert out["actionSuccess"] is True
     assert out["actionData"]
-    assert all(p["color"].lower() == "azul" for p in out["actionData"])
+    assert all("azul" in [c.lower() for c in p["colors"]] for p in out["actionData"])
 
 
 async def test_product_no_match_message():
@@ -121,7 +118,7 @@ async def test_product_blank_filters_ignored():
     """Filtros de produto em branco são ignorados na busca."""
     node = create_product_recommendation_node(CatalogService())
     blank = await node(
-        {"fabricType": "", "color": "  ", "usage": "", "marketplace": "", "maxPrice": 0}
+        {"fabricType": "", "color": "  ", "usage": "", "channel": "", "unit": "", "maxPrice": 0}
     )
     none = await node({})
     assert blank["actionSuccess"] is True
@@ -143,7 +140,8 @@ async def test_product_success_records_shown_products():
     """A recomendação guarda os produtos mostrados (id, nome, preço) para o próximo turno."""
     out = await create_product_recommendation_node(CatalogService())({"fabricType": "linho"})
     assert [p["id"] for p in out["lastShownProducts"]] == [p["id"] for p in out["actionData"]]
-    assert set(out["lastShownProducts"][0]) == {"id", "name", "fabricType", "color", "price", "unit", "marketplace"}
+    assert set(out["lastShownProducts"][0]) == {"id", "name", "fabricType", "colors", "offers"}
+    assert set(out["lastShownProducts"][0]["offers"][0]) == {"channel", "price", "unit", "mode"}
 
 
 async def test_product_selected_by_id():
@@ -170,7 +168,7 @@ async def test_store_question_returns_store_facts_without_phones():
     content = get_content()
     assert out["actionSuccess"] is True
     assert data["horarioDeAtendimento"] == content.store["horario"]
-    assert data["ondeVendemos"] == ["Mercado Livre", "Shopee"]
+    assert data["ondeVendemos"] == ["Shopee", "Mercado Livre"]
     assert len(data["faq"]) == len(content.faq)
     raw = str(data)
     assert content.store["whatsappExibicao"] not in raw

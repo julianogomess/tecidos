@@ -1,4 +1,5 @@
-_MARKETPLACES = {"mercado_livre": "no Mercado Livre", "shopee": "na Shopee"}
+_CHANNELS = {"mercado_livre": "no Mercado Livre", "shopee": "na Shopee", "loja": "na loja", "whatsapp": "pelo WhatsApp"}
+_UNITS = {"metro": "o metro", "quilo": "o quilo", "peça": "a peça", "rolo": "o rolo", "unidade": "a unidade"}
 
 
 def _price(value: float) -> str:
@@ -19,9 +20,10 @@ def interest_from_turn(state: dict) -> str | None:
     if state.get("color"):
         parts.append(f"cor {state['color']}")
     if state.get("maxPrice"):
-        parts.append(f"até {_price(state['maxPrice'])}")
+        unit = _UNITS.get(state.get("unit"))
+        parts.append(f"até {_price(state['maxPrice'])}" + (f" {unit}" if unit else ""))
     if state.get("usage"):
         parts.append(f"para {state['usage']}")
-    if state.get("marketplace") in _MARKETPLACES:
-        parts.append(_MARKETPLACES[state["marketplace"]])
+    if state.get("channel") in _CHANNELS:
+        parts.append(_CHANNELS[state["channel"]])
     return ", ".join(parts) or None

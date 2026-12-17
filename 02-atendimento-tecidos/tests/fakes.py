@@ -14,6 +14,17 @@ class FakeLLM:
         self, system_prompt: str, user_prompt: str, schema: type[BaseModel]
     ) -> StructuredResult:
         self.calls.append((system_prompt, user_prompt, schema))
+        if schema in self.results:
+            return self.results[schema]
+        # schemas montados a cada versão do conteúdo (ex.: IntentSchema) casam pelo nome
+        return next(r for s, r in self.results.items() if s.__name__ == schema.__name__)
+
+
+    async def generate_structured_with_images(
+        self, system_prompt: str, user_prompt: str, images: list[bytes], schema: type[BaseModel]
+    ) -> StructuredResult:
+        self.calls.append((system_prompt, user_prompt, schema))
+        self.images = getattr(self, "images", []) + [images]
         return self.results[schema]
 
 

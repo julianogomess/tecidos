@@ -5,8 +5,15 @@ from atendimento_tecidos.content import get_content
 from atendimento_tecidos.utils.dates import to_js_iso
 
 ATTENDANTS: list[str] = [m["nome"] for m in DEFAULT_STAFF]
-BUSINESS_HOURS: str = get_content().store["horario"]
-SUPPORT_WHATSAPP: str = get_content().store["whatsappLink"]  # fonte única; SOCIAL_MEDIA reutiliza
+
+
+def business_hours() -> str:
+    return get_content().store["horario"]
+
+
+def support_whatsapp() -> str:
+    """Link de WhatsApp da loja: fonte única (as redes sociais reutilizam)."""
+    return get_content().store["whatsappLink"]
 
 
 class SupportService:
@@ -37,7 +44,7 @@ class SupportService:
             "customerName": customer_name,
             "customerPhone": customer_phone,
             "subject": subject,
-            "businessHours": BUSINESS_HOURS,
-            "whatsapp": SUPPORT_WHATSAPP,
+            "businessHours": business_hours(),
+            "whatsapp": support_whatsapp(),
             "createdAt": to_js_iso(dt.datetime.now(dt.timezone.utc)),
         }

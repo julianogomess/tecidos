@@ -50,6 +50,9 @@ async def _production_lifespan(app: FastAPI):
     async with contextlib.AsyncExitStack() as stack:
         store = await Store.open(storage / "app.db")
         stack.push_async_callback(store.close)
+        app.state.publisher = await stack.enter_async_context(_content_from_database(storage / "app.db"))
+        if settings.portal_password:
+            app.state.ingest = await stack.enter_async_context(_ingest_service(app.state.publisher, storage))
         checkpointer = await stack.enter_async_context(
             AsyncSqliteSaver.from_conn_string(str(storage / "checkpoints.db"))
         )
@@ -57,7 +60,9 @@ async def _production_lifespan(app: FastAPI):
         purge_task = asyncio.create_task(_purge_daily(store, checkpointer))
         stack.callback(purge_task.cancel)
         staff = load_staff()
-        app.state.graph = build_graph(checkpointer=checkpointer, store=store, staff=staff)
+        app.state.graph = build_graph(
+            checkpointer=checkpointer, store=store, staff=staff, knowledge=app.state.publisher.indexer,
+        )
         config: WhatsAppConfig | None = app.state.whatsapp_config
         summarizer = None
         if config is not None or settings.test_password:
@@ -73,6 +78,76 @@ async def _production_lifespan(app: FastAPI):
             app.state.handler = MessageHandler(app.state.graph, store, client, staff, settings, summarizer)
             logger.info("📱 WhatsApp webhook ready at /webhook")
         yield
+
+
+@contextlib.asynccontextmanager
+async def _content_from_database(db_path: Path):
+    """O conteúdo em vigor vem das versões publicadas no banco (a primeira carga vem dos arquivos)."""
+    from atendimento_tecidos.config import load_portal_configs
+    from atendimento_tecidos.content import content_dir, get_content, load_content
+    from atendimento_tecidos.portal.knowledge import KnowledgeIndex
+    from atendimento_tecidos.portal.publisher import Publisher
+    from atendimento_tecidos.portal.repository import PortalRepository
+    from atendimento_tecidos.services.openrouter_service import OpenRouterService
+
+    repo = await PortalRepository.open(db_path)
+    try:
+        configs = load_portal_configs()
+        # sem chave do OpenRouter, as notas são indexadas só pelo texto (sem palavras-chave geradas)
+        knowledge = KnowledgeIndex(repo, OpenRouterService(configs[0]) if configs else None)
+        publisher = Publisher(repo, knowledge)
+        if await publisher.ensure_initial(load_content(content_dir()), _read_empresa(content_dir())):
+            logger.info("📦 Content imported from %s into the database", content_dir().name)
+        version = await publisher.load_current()
+        logger.info("📚 Content version %d in force", version)
+        notes = get_content().notes
+        if notes and await knowledge.is_empty():
+            try:
+                await knowledge.rebuild(notes)
+                logger.info("🔎 Knowledge index rebuilt (%d note(s))", len(notes))
+            except Exception as exc:  # noqa: BLE001
+                logger.error("❌ Knowledge index rebuild failed: %s", exc)
+        yield publisher
+    finally:
+        await repo.close()
+
+
+@contextlib.asynccontextmanager
+async def _ingest_service(publisher, storage: Path):
+    """Agente de entrada do portal; None (o portal edita só à mão) sem chave do OpenRouter."""
+    from atendimento_tecidos.config import load_portal_configs
+    from atendimento_tecidos.ingest.graph import build_ingest_graph
+    from atendimento_tecidos.ingest.service import IngestService
+    from atendimento_tecidos.services.openrouter_service import OpenRouterService
+
+    configs = load_portal_configs()
+    if configs is None:
+        logger.warning("⚠️  OPENROUTER_API_KEY not set: portal file reading disabled")
+        yield None
+        return
+    text_config, vision_config = configs
+    graph = build_ingest_graph(OpenRouterService(text_config), OpenRouterService(vision_config))
+    service = IngestService(publisher.repo, graph, storage / "portal" / "fontes")
+    await service.start()
+    logger.info("🗂️  Portal ready at /portal (reader: %s)", text_config.models[0])
+    try:
+        yield service
+    finally:
+        await service.stop()
+
+
+def _read_empresa(directory: Path) -> dict | None:
+    import json
+
+    path = directory / "empresa.json"
+    if not path.is_file():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        logger.warning("⚠️  empresa.json inválido; ignorado")
+        return None
+    return data if isinstance(data, dict) else None
 
 
 async def _purge(store, checkpointer) -> None:
@@ -115,6 +190,7 @@ def create_app(
     whatsapp_config: WhatsAppConfig | None = None,
     settings: Settings | None = None,
     sandbox=None,
+    publisher=None,
 ) -> FastAPI:
     """Sem `graph`, monta tudo a partir do ambiente (produção); com `graph`, usa o que foi dado (testes).
 
@@ -135,6 +211,8 @@ def create_app(
     app.state.settings = settings
     app.state.whatsapp_config = whatsapp_config
     app.state.sandbox = sandbox
+    app.state.publisher = publisher
+    app.state.ingest = None
     if whatsapp_config is not None:
         app.include_router(create_webhook_router(whatsapp_config))
 
@@ -150,6 +228,11 @@ def create_app(
         from atendimento_tecidos.sandbox import create_sandbox_router
 
         app.include_router(create_sandbox_router(settings.test_password))
+
+    if settings.portal_password:
+        from atendimento_tecidos.portal.router import create_portal_router
+
+        app.include_router(create_portal_router(settings.portal_password))
 
     if settings.enable_demo:
         _add_demo_routes(app, report_file)

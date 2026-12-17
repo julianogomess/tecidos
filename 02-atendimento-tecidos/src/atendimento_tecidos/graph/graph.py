@@ -30,15 +30,18 @@ def route_by_intent(
 
 def build_conversation_graph(
     llm_client, catalog_service, faq_service, social_media_service, support_service,
-    checkpointer=None, guardrail=None,
+    checkpointer=None, guardrail=None, knowledge=None,
 ):
-    """guardrail=None (padrão) monta o grafo sem o validador de prompt injection."""
+    """guardrail=None (padrão) monta o grafo sem o validador de prompt injection.
+
+    knowledge: índice das notas do portal, consultado nas dúvidas sobre a loja (None = só os dados da loja).
+    """
     workflow = (
         StateGraph(GraphState)
         .add_node("identifyIntent", create_identify_intent_node(llm_client))
         .add_node("human_support", create_human_support_node(support_service))
         .add_node("faq", create_faq_node(faq_service))
-        .add_node("store_question", create_store_info_node())
+        .add_node("store_question", create_store_info_node(knowledge))
         .add_node("social_media", create_social_media_node(social_media_service))
         .add_node(
             "product_recommendation", create_product_recommendation_node(catalog_service)

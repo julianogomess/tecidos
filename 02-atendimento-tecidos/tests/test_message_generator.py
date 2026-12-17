@@ -99,7 +99,7 @@ async def test_message_exception_fallback_is_portuguese():
 def test_error_scenarios_give_example_and_list_faq_from_content():
     """Cenários de erro trazem um exemplo concreto e a lista de FAQ vem do conteúdo."""
     from atendimento_tecidos.prompts.v1.message_generator import get_user_prompt_template
-    from atendimento_tecidos.services.faq_service import FAQ
+    from atendimento_tecidos.services.faq_service import faq_items
 
     system = json.loads(get_system_prompt())
     user = json.loads(get_user_prompt_template({"scenario": "faq_error", "details": {}}))
@@ -109,7 +109,7 @@ def test_error_scenarios_give_example_and_list_faq_from_content():
         assert "exemplo" in user["examples"][key], key
     assert "Sou a Carla e meu pedido não chegou" in user["examples"]["human_support_error"]
     assert "system_error" in user["examples"]
-    for item in FAQ:
+    for item in faq_items():
         assert item["question"] in system["scenarios"]["faq_error"]
         assert item["question"] in user["examples"]["faq_error"]
 

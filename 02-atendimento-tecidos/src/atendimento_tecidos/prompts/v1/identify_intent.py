@@ -2,18 +2,19 @@ import datetime as dt
 import json
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, create_model, field_validator
 
-from atendimento_tecidos.company import COMPANY_NAME
-from atendimento_tecidos.services.catalog_service import CATEGORIES, PRODUCTS, CatalogService
-from atendimento_tecidos.services.faq_service import FAQ, FAQ_TOPICS
-from atendimento_tecidos.services.social_media_service import SOCIAL_MEDIA
+from atendimento_tecidos.company import company_name
+from atendimento_tecidos.content import CHANNELS, UNITS, content_generation
+from atendimento_tecidos.services.catalog_service import CatalogService, categories, products
+from atendimento_tecidos.services.faq_service import faq_items, faq_topics
+from atendimento_tecidos.services.social_media_service import social_links
 from atendimento_tecidos.utils.dates import to_js_iso
 
 INTENTS = ("human_support", "faq", "store_question", "social_media", "product_recommendation", "unknown")
 
 
-class IntentSchema(BaseModel):
+class _IntentBase(BaseModel):
     # vem primeiro de propósito: o modelo pensa antes de escolher o rótulo
     reasoning: str = Field(
         description=(
@@ -27,23 +28,20 @@ class IntentSchema(BaseModel):
         default=None,
         description="Resumo curto do caso para o atendente ou da dúvida sobre a loja (ex.: pedido não chegou)",
     )
-    faqTopic: Literal[tuple(FAQ_TOPICS)] | None = Field(
-        default=None, description="ID do tópico de perguntas frequentes que responde à dúvida"
-    )
     socialNetwork: str | None = Field(
         default=None, description="Rede social mencionada, em minúsculas (ex.: instagram)"
-    )
-    category: Literal[tuple(CATEGORIES)] | None = Field(
-        default=None, description="Categoria do catálogo, só quando a cliente pede uma categoria inteira"
     )
     fabricType: str | None = Field(default=None, description="Tipo de tecido ou de peça desejado (ex.: linho, colete)")
     color: str | None = Field(default=None, description="Cor desejada do tecido")
     usage: str | None = Field(default=None, description="Uso pretendido do tecido (ex.: cortinas)")
     maxPrice: float | None = Field(
-        default=None, description="Preço máximo em reais, como número (por metro nos tecidos, por peça nas peças prontas)"
+        default=None, description="Preço máximo em reais, como número, na unidade de unit quando ela for dita"
     )
-    marketplace: Literal["mercado_livre", "shopee"] | None = Field(
-        default=None, description="Marketplace desejado: mercado_livre ou shopee"
+    channel: Literal[CHANNELS] | None = Field(
+        default=None, description="Onde a cliente quer comprar: loja (loja física), shopee, mercado_livre ou whatsapp"
+    )
+    unit: Literal[UNITS] | None = Field(
+        default=None, description="Unidade do preço que a cliente citou (ex.: 'o metro' -> metro, 'o quilo' -> quilo)"
     )
     # aceita texto no schema porque alguns modelos escrevem "2" ou "null" e o provedor rejeita a
     # resposta inteira; o validador converte para int (ou None) antes de chegar ao grafo
@@ -60,13 +58,52 @@ class IntentSchema(BaseModel):
         return value
 
 
+_schema_cache: dict[int, type[BaseModel]] = {}
+
+
+def _literal_or_none(values) -> object:
+    values = tuple(values)
+    return (Literal[values] | None) if values else (None)
+
+
+def intent_schema() -> type[BaseModel]:
+    """Schema do classificador para a versão de conteúdo em vigor (tópicos de FAQ e categorias atuais)."""
+    version = content_generation()
+    schema = _schema_cache.get(version)
+    if schema is None:
+        schema = create_model(
+            "IntentSchema",
+            __base__=_IntentBase,
+            faqTopic=(
+                _literal_or_none(faq_topics()),
+                Field(default=None, description="ID do tópico de perguntas frequentes que responde à dúvida"),
+            ),
+            category=(
+                _literal_or_none(categories()),
+                Field(default=None, description="Categoria do catálogo, só quando a cliente pede uma categoria inteira"),
+            ),
+        )
+        _schema_cache.clear()
+        _schema_cache[version] = schema
+    return schema
+
+
+def __getattr__(name: str):
+    # compatibilidade: `IntentSchema` é sempre o schema da versão em vigor
+    if name == "IntentSchema":
+        return intent_schema()
+    raise AttributeError(name)
+
+
 def _catalog_summary() -> dict:
+    items = products()
     return {
-        "categories": list(CATEGORIES),
-        "fabricTypes": sorted({p["fabricType"] for p in PRODUCTS}),
-        "colors": sorted({p["color"] for p in PRODUCTS}),
-        "usages": sorted({u for p in PRODUCTS for u in p["usages"]}),
-        "marketplaces": sorted({p["marketplace"] for p in PRODUCTS}),
+        "categories": list(categories()),
+        "fabricTypes": sorted({p["fabricType"] for p in items}),
+        "colors": sorted({c for p in items for c in p["colors"]}),
+        "usages": sorted({u for p in items for u in p["usages"]}),
+        "channels": [c for c in CHANNELS if any(o["channel"] == c for p in items for o in p["offers"])],
+        "units": [u for u in UNITS if any(o["unit"] == u for p in items for o in p["offers"])],
     }
 
 
@@ -149,7 +186,14 @@ def _examples() -> list[dict]:
             "input": "Quero um linho para cortinas até 60 reais na Shopee",
             "output": _example(
                 "Busca de tecido com filtros; catálogo.", "product_recommendation",
-                fabricType="linho", usage="cortinas", maxPrice=60, marketplace="shopee",
+                fabricType="linho", usage="cortinas", maxPrice=60, channel="shopee",
+            ),
+        },
+        {
+            "input": "qto ta o metro do linho? até 60",
+            "output": _example(
+                "Preço de um tecido por metro, com limite; a unidade foi dita.", "product_recommendation",
+                fabricType="linho", unit="metro", maxPrice=60,
             ),
         },
         {
@@ -170,10 +214,12 @@ def _examples() -> list[dict]:
 
 def _conversation_examples() -> list[dict]:
     """Exemplos com contexto: como usar previousTurn e lastShownProducts."""
-    shown = [
-        {k: p[k] for k in ("id", "name", "fabricType", "color", "price", "unit", "marketplace")}
-        for p in CatalogService().search(limit=3)
-    ]
+    from atendimento_tecidos.graph.nodes.product_recommendation import shown as shown_products
+
+    try:
+        shown = shown_products(CatalogService().search(limit=3))
+    except ValueError:
+        shown = []
     linho = {"intent": "product_recommendation", "fabricType": "linho", "usage": "cortinas"}
     examples = [
         {
@@ -235,24 +281,25 @@ def _conversation_examples() -> list[dict]:
 
 
 def get_system_prompt() -> str:
-    networks = [s["network"] for s in SOCIAL_MEDIA]
+    networks = [s["network"] for s in social_links()]
+    company = company_name()
     return json.dumps(
         {
-            "role": f"Classificador de intenções do atendimento da {COMPANY_NAME}",
+            "role": f"Classificador de intenções do atendimento da {company}",
             "task": (
                 "Entender o que a cliente quer, decidir se o atendimento virtual resolve sozinho ou se "
                 "precisa de uma pessoa da equipe, e extrair os detalhes relevantes da mensagem"
             ),
-            "company": COMPANY_NAME,
+            "company": company,
             "current_date": to_js_iso(dt.datetime.now(dt.timezone.utc)),
             "catalog": _catalog_summary(),
-            "faq_topics": [{"id": f["id"], "question": f["question"]} for f in FAQ],
+            "faq_topics": [{"id": f["id"], "question": f["question"]} for f in faq_items()],
             "social_networks": networks,
             "bot_capabilities": {
                 "can": [
                     "Responder as perguntas de faq_topics",
                     "Informar horário de atendimento e dados gerais da loja",
-                    "Buscar e recomendar produtos do catálogo, com preço e link do marketplace",
+                    "Buscar e recomendar produtos do catálogo, com preço por canal (loja física, Shopee, Mercado Livre) e link quando houver",
                     "Passar as redes sociais da loja",
                 ],
                 "cannot": [
@@ -294,7 +341,7 @@ def get_system_prompt() -> str:
                 },
                 "product_recommendation": {
                     "when": "Quer sugestão, busca, preço ou disponibilidade de produtos do catálogo: tecidos vendidos por metro ou peças prontas vendidas por unidade",
-                    "fields": "category, fabricType, color, usage, maxPrice, marketplace e productId opcionais",
+                    "fields": "category, fabricType, color, usage, maxPrice, channel, unit e productId opcionais",
                 },
                 "unknown": {
                     "when": "Saudação, agradecimento, despedida, risada ou assunto fora da loja",
@@ -309,8 +356,9 @@ def get_system_prompt() -> str:
                 "fabricType": "Use o termo do cliente em minúsculas (ex.: 'linho', 'algodão'); a busca compara com o tipo e com o nome do produto, então 'algodão' encontra qualquer tecido de algodão",
                 "color": "Mapeie para os valores de catalog.colors",
                 "usage": "Mapeie para os valores de catalog.usages",
-                "maxPrice": "Preço máximo em reais, como número (ex.: 'até 30 reais' -> 30); vale por metro nos tecidos e por peça nas peças prontas",
-                "marketplace": "Use 'mercado_livre' ou 'shopee' (ex.: 'Mercado Livre' -> 'mercado_livre')",
+                "maxPrice": "Preço máximo em reais, como número (ex.: 'até 30 reais' -> 30)",
+                "channel": "Onde a cliente quer comprar, só se ela disser: 'na loja', 'no balcão', 'pessoalmente' -> loja; 'Mercado Livre' -> mercado_livre; 'Shopee' -> shopee",
+                "unit": "Só se a cliente disser a unidade do preço: 'o metro' -> metro, 'o quilo'/'kg' -> quilo, 'a peça' -> peça, 'o rolo' -> rolo; senão null",
                 "productId": "Só quando a cliente aponta um produto já mostrado (ex.: 'o segundo', 'esse da Shopee', 'o de linho'): use o id (número) dele em lastShownProducts; os outros filtros ficam null",
                 "geral": "Deixe null qualquer campo não mencionado; nunca use strings vazias",
             },

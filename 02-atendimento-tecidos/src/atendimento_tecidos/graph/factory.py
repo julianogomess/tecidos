@@ -17,11 +17,11 @@ def _guardrail(config: Config) -> GuardrailService | None:
     return GuardrailService(config) if config.guardrail_enabled else None
 
 
-def build_graph(checkpointer=None, store=None, staff: list[dict] | None = None):
+def build_graph(checkpointer=None, store=None, staff: list[dict] | None = None, knowledge=None):
     config = load_config()
     return build_conversation_graph(
         OpenRouterService(config), *_new_services(store, staff),
-        checkpointer=checkpointer, guardrail=_guardrail(config),
+        checkpointer=checkpointer, guardrail=_guardrail(config), knowledge=knowledge,
     )
 
 

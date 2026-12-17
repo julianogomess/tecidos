@@ -5,7 +5,15 @@ from pathlib import Path
 import pytest
 
 from atendimento_tecidos import content
-from atendimento_tecidos.content import DEFAULT_CONTENT_DIR, get_content, load_content, validate_content
+from atendimento_tecidos.content import (
+    DEFAULT_CONTENT_DIR,
+    content_from_dict,
+    content_to_dict,
+    get_content,
+    load_content,
+    reset_content,
+    validate_content,
+)
 
 
 def _copy_default(tmp_path: Path) -> Path:
@@ -68,12 +76,12 @@ def test_content_dir_env_overrides_default(tmp_path, monkeypatch):
     d = _copy_default(tmp_path)
     _edit(d, "loja.json", lambda store: store.update(nome="Loja Teste"))
     monkeypatch.setenv("CONTENT_DIR", str(d))
-    get_content.cache_clear()
+    reset_content()
     try:
         assert get_content().store["nome"] == "Loja Teste"
     finally:
         monkeypatch.delenv("CONTENT_DIR")
-        get_content.cache_clear()
+        reset_content()
 
 
 def test_invalid_content_dir_fails_loudly(tmp_path, monkeypatch):
@@ -81,13 +89,13 @@ def test_invalid_content_dir_fails_loudly(tmp_path, monkeypatch):
     d = _copy_default(tmp_path)
     _edit(d, "catalogo.json", lambda items: items[0].pop("name"))
     monkeypatch.setenv("CONTENT_DIR", str(d))
-    get_content.cache_clear()
+    reset_content()
     try:
         with pytest.raises(ValueError, match="falta name"):
             get_content()
     finally:
         monkeypatch.delenv("CONTENT_DIR")
-        get_content.cache_clear()
+        reset_content()
 
 
 def test_cli_validate(tmp_path, capsys):
@@ -110,13 +118,13 @@ def test_services_use_content_dir(tmp_path):
     _edit(d, "catalogo.json", lambda items: items[0].update(name="Tecido Único"))
     _edit(d, "faq.json", lambda items: items.append({"id": "novo", "question": "Nova?", "answer": "Sim."}))
     code = (
-        "from atendimento_tecidos.company import COMPANY_NAME;"
-        "from atendimento_tecidos.services.catalog_service import PRODUCTS;"
-        "from atendimento_tecidos.services.faq_service import FAQ_TOPICS;"
-        "from atendimento_tecidos.services.social_media_service import SOCIAL_MEDIA;"
-        "from atendimento_tecidos.services.support_service import BUSINESS_HOURS, SUPPORT_WHATSAPP;"
-        "wa = [s['url'] for s in SOCIAL_MEDIA if s['network'] == 'whatsapp'][0];"
-        "print(COMPANY_NAME, PRODUCTS[0]['name'], 'novo' in FAQ_TOPICS, BUSINESS_HOURS, SUPPORT_WHATSAPP == wa, sep='|')"
+        "from atendimento_tecidos.company import company_name;"
+        "from atendimento_tecidos.services.catalog_service import products;"
+        "from atendimento_tecidos.services.faq_service import faq_topics;"
+        "from atendimento_tecidos.services.social_media_service import social_links;"
+        "from atendimento_tecidos.services.support_service import business_hours, support_whatsapp;"
+        "wa = [s['url'] for s in social_links() if s['network'] == 'whatsapp'][0];"
+        "print(company_name(), products()[0]['name'], 'novo' in faq_topics(), business_hours(), support_whatsapp() == wa, sep='|')"
     )
     env = {**os.environ, "CONTENT_DIR": str(d), "PYTHONUTF8": "1"}
     out = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, encoding="utf-8")
@@ -133,11 +141,17 @@ def test_privacy_email_is_optional(tmp_path, change):
     assert load_content(d).store["emailPrivacidade"] == ""
 
 
-def test_products_get_unit_metro_by_default():
-    """Sem unit, o produto é vendido por metro; unit aceita metro ou peça."""
+def test_legacy_products_become_one_offer():
+    """O formato antigo vira um produto com uma oferta de varejo; sem unit, vale metro."""
     data = load_content(DEFAULT_CONTENT_DIR)
-    assert all(p["unit"] == "metro" for p in data.products)
     assert all(p["category"] for p in data.products)
+    for p in data.products:
+        assert len(p["offers"]) == 1
+        offer = p["offers"][0]
+        assert offer["unit"] == "metro" and offer["mode"] == "varejo"
+        assert offer["channel"] in ("shopee", "mercado_livre") and offer["url"]
+        assert isinstance(p["colors"], list) and p["attributes"] == {}
+        assert "price" not in p and "marketplace" not in p
 
 
 def test_validate_accepts_ready_made_piece(tmp_path):
@@ -145,14 +159,91 @@ def test_validate_accepts_ready_made_piece(tmp_path):
     d = _copy_default(tmp_path)
     _edit(d, "catalogo.json", lambda items: items[0].update(unit="peça", category="Peças prontas", price=69.9))
     assert validate_content(d) == []
-    first = load_content(d).products[0]
-    assert (first["unit"], first["price"]) == ("peça", 69.9)
+    offer = load_content(d).products[0]["offers"][0]
+    assert (offer["unit"], offer["price"]) == ("peça", 69.9)
 
 
 def test_validate_rejects_bad_unit_and_missing_category(tmp_path):
-    """unit só aceita metro ou peça; category é obrigatória."""
+    """unit só aceita as unidades conhecidas; category é obrigatória."""
     d = _copy_default(tmp_path)
     _edit(d, "catalogo.json", lambda items: (items[0].update(unit="caixa"), items[1].pop("category")))
     errors = validate_content(d)
     assert any("item 1" in e and "unit" in e for e in errors)
     assert "catalogo.json, item 2: falta category" in errors
+
+
+def _snapshot() -> dict:
+    return content_to_dict(load_content(DEFAULT_CONTENT_DIR))
+
+
+def _product(**changes) -> dict:
+    product = {
+        "id": 50, "name": "Linho Listrado", "category": "Linho", "fabricType": "linho",
+        "attributes": {"largura": "1,40 m"},
+        "offers": [{"channel": "loja", "price": 89.0, "unit": "quilo"}],
+    }
+    product.update(changes)
+    return product
+
+
+def test_snapshot_round_trip():
+    """content_to_dict e content_from_dict preservam o conteúdo."""
+    original = load_content(DEFAULT_CONTENT_DIR)
+    again, errors = content_from_dict(content_to_dict(original))
+    assert errors == []
+    assert again == original
+
+
+def test_store_only_product_is_valid():
+    """Produto só na loja física, sem link, com várias ofertas e características, é válido."""
+    data = _snapshot()
+    data["catalogo"].append(_product(offers=[
+        {"channel": "loja", "price": 89.0, "unit": "quilo"},
+        {"channel": "loja", "price": 79.0, "unit": "quilo", "mode": "atacado", "minQuantity": "rolo fechado"},
+        {"channel": "shopee", "price": 26.5, "unit": "metro", "url": "https://shopee.com.br/x"},
+    ]))
+    content, errors = content_from_dict(data)
+    assert errors == []
+    assert content.products[-1]["offers"][0]["mode"] == "varejo"
+
+
+@pytest.mark.parametrize("product, message", [
+    (_product(offers=[]), "precisa de pelo menos uma oferta"),
+    (_product(offers=[{"channel": "amazon", "price": 1, "unit": "metro"}]), "channel deve ser"),
+    (_product(offers=[{"channel": "loja", "price": 1, "unit": "caixa"}]), "unit deve ser"),
+    (_product(offers=[{"channel": "loja", "price": 0, "unit": "metro"}]), "price deve ser um número maior que zero"),
+    (_product(offers=[{"channel": "shopee", "price": 1, "unit": "metro"}]), "oferta 1: falta url"),
+    (_product(offers=[{"channel": "loja", "price": 1, "unit": "metro", "url": "https://x"}]), "url só vale"),
+    (_product(offers=[{"channel": "loja", "price": 1, "unit": "metro", "mode": "promo"}]), "mode deve ser"),
+    (_product(attributes={"largura": 1.4}), "attributes"),
+])
+def test_offer_validation(product, message):
+    """Cada problema de oferta vira um erro legível, com o item e a oferta."""
+    data = _snapshot()
+    data["catalogo"].append(product)
+    content, errors = content_from_dict(data)
+    assert content is None
+    assert any(message in e for e in errors), errors
+
+
+def test_invalid_snapshot_returns_errors_without_raising():
+    """Snapshot inválido devolve a lista de erros, sem exceção."""
+    content, errors = content_from_dict({"loja": {}, "catalogo": [], "faq": [], "redes": []})
+    assert content is None and errors
+
+
+def test_notes_are_optional_and_validated(tmp_path):
+    """notas.json é opcional; quando existe, cada nota precisa de id, title e text."""
+    d = _copy_default(tmp_path)
+    assert load_content(d).notes == []
+    (d / "notas.json").write_text(json.dumps([{"id": "n1", "title": "Estacionamento", "text": "Tem."}]), encoding="utf-8")
+    assert load_content(d).notes[0]["title"] == "Estacionamento"
+    (d / "notas.json").write_text(json.dumps([{"id": "n1", "title": "Sem texto"}]), encoding="utf-8")
+    assert "notas.json, item 1: falta text" in validate_content(d)
+
+
+def test_cli_warns_about_legacy_format(tmp_path, capsys):
+    """O 'validar' aceita o formato antigo e avisa que cada produto vira uma oferta."""
+    d = _copy_default(tmp_path)
+    assert content.main(["validar", str(d)]) == 0
+    assert "formato antigo" in capsys.readouterr().out

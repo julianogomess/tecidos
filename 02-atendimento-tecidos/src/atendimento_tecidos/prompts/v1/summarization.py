@@ -2,13 +2,13 @@ import json
 
 from pydantic import BaseModel, Field
 
-from atendimento_tecidos.company import COMPANY_NAME
+from atendimento_tecidos.company import company_name
 
 
 class SummarySchema(BaseModel):
     customerName: str | None = Field(default=None, description="Nome da cliente, se ela disse")
     interests: str | None = Field(
-        default=None, description="O que a cliente procura: tipo de tecido, cor, uso, orçamento, marketplace"
+        default=None, description="O que a cliente procura: tipo de tecido, cor, uso, orçamento, onde quer comprar"
     )
     openIssues: str | None = Field(
         default=None, description="Problemas ou pedidos ainda em aberto (ex.: pedido com defeito, chamado aberto)"
@@ -21,11 +21,11 @@ class SummarySchema(BaseModel):
 def get_summarization_system_prompt() -> str:
     return json.dumps(
         {
-            "role": f"Resumidor das conversas de atendimento da {COMPANY_NAME}",
+            "role": f"Resumidor das conversas de atendimento da {company_name()}",
             "task": "Resumir a parte antiga de uma conversa de WhatsApp para que o atendimento continue sem perder o contexto",
             "fields": {
                 "customerName": "Nome da cliente, só se ela disse",
-                "interests": "Tecidos, cores, usos, orçamento e marketplace que a cliente procurou",
+                "interests": "Tecidos, cores, usos, orçamento e onde (loja, Shopee, Mercado Livre) que a cliente procurou",
                 "openIssues": "Problemas, reclamações ou pedidos ainda não resolvidos, com protocolos citados",
                 "keyContext": "2 a 4 frases com o que importa para continuar (ex.: projeto, medidas, preferências)",
             },

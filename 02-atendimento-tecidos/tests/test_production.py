@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from atendimento_tecidos.config import Settings, load_settings
-from atendimento_tecidos.content import DEFAULT_CONTENT_DIR, get_content
+from atendimento_tecidos.content import DEFAULT_CONTENT_DIR, get_content, reset_content
 from atendimento_tecidos.server import create_app
 from atendimento_tecidos.storage import Store
 
@@ -82,12 +82,12 @@ def test_privacy_page_without_email_uses_whatsapp(tmp_path, monkeypatch):
     loja["emailPrivacidade"] = ""
     (d / "loja.json").write_text(json.dumps(loja, ensure_ascii=False), encoding="utf-8")
     monkeypatch.setenv("CONTENT_DIR", str(d))
-    get_content.cache_clear()
+    reset_content()
     try:
         html = TestClient(create_app(graph=object())).get("/privacidade").text
     finally:
         monkeypatch.delenv("CONTENT_DIR")
-        get_content.cache_clear()
+        reset_content()
     assert "mailto:" not in html
     assert loja["whatsappLink"] in html
     assert loja["whatsappExibicao"] in html
@@ -159,3 +159,34 @@ def test_test_page_with_password_in_production(prod_env, monkeypatch):
         assert client.post("/teste/api/entrar", json={"senha": "senha-da-loja-123"}).status_code == 204
         assert client.get("/teste/api/sessao").status_code == 200
         assert client.post("/webhook").status_code == 404
+
+
+def test_startup_imports_files_once_then_uses_database(prod_env, tmp_path, monkeypatch):
+    """Na primeira subida, os arquivos viram a versão 1 e empresa.json vira notas pendentes; depois o banco manda."""
+    import asyncio
+
+    from atendimento_tecidos.portal.repository import PortalRepository
+
+    content_dir = tmp_path / "conteudo"
+    shutil.copytree(DEFAULT_CONTENT_DIR, content_dir)
+    (content_dir / "empresa.json").write_text(json.dumps({"resumo": "Loja do Brás."}), encoding="utf-8")
+    monkeypatch.setenv("CONTENT_DIR", str(content_dir))
+    with TestClient(create_app()):
+        assert get_content().store["nome"] == "Tecidos Aurora"
+
+    # editar os arquivos depois da primeira subida não muda o que está em vigor
+    store = json.loads((content_dir / "loja.json").read_text(encoding="utf-8"))
+    (content_dir / "loja.json").write_text(json.dumps({**store, "nome": "Outro Nome"}), encoding="utf-8")
+    reset_content()
+    with TestClient(create_app()):
+        assert get_content().store["nome"] == "Tecidos Aurora"
+
+    async def check():
+        repo = await PortalRepository.open(prod_env / "app.db")
+        try:
+            assert [v["id"] for v in await repo.list_versions()] == [1]
+            assert [d["title"] for d in await repo.list_drafts(status="pendente")] == ["Sobre a loja"]
+        finally:
+            await repo.close()
+
+    asyncio.run(check())
