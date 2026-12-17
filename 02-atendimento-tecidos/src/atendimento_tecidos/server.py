@@ -51,6 +51,8 @@ async def _production_lifespan(app: FastAPI):
         store = await Store.open(storage / "app.db")
         stack.push_async_callback(store.close)
         app.state.publisher = await stack.enter_async_context(_content_from_database(storage / "app.db"))
+        if settings.portal_password:
+            app.state.ingest = await stack.enter_async_context(_ingest_service(app.state.publisher, storage))
         checkpointer = await stack.enter_async_context(
             AsyncSqliteSaver.from_conn_string(str(storage / "checkpoints.db"))
         )
@@ -93,6 +95,30 @@ async def _content_from_database(db_path: Path):
         yield publisher
     finally:
         await repo.close()
+
+
+@contextlib.asynccontextmanager
+async def _ingest_service(publisher, storage: Path):
+    """Agente de entrada do portal; None (o portal edita só à mão) sem chave do OpenRouter."""
+    from atendimento_tecidos.config import load_portal_configs
+    from atendimento_tecidos.ingest.graph import build_ingest_graph
+    from atendimento_tecidos.ingest.service import IngestService
+    from atendimento_tecidos.services.openrouter_service import OpenRouterService
+
+    configs = load_portal_configs()
+    if configs is None:
+        logger.warning("⚠️  OPENROUTER_API_KEY not set: portal file reading disabled")
+        yield None
+        return
+    text_config, vision_config = configs
+    graph = build_ingest_graph(OpenRouterService(text_config), OpenRouterService(vision_config))
+    service = IngestService(publisher.repo, graph, storage / "portal" / "fontes")
+    await service.start()
+    logger.info("🗂️  Portal ready at /portal (reader: %s)", text_config.models[0])
+    try:
+        yield service
+    finally:
+        await service.stop()
 
 
 def _read_empresa(directory: Path) -> dict | None:

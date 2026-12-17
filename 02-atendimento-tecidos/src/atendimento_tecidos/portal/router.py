@@ -323,7 +323,12 @@ def create_portal_router(password: str) -> APIRouter:
                 raise HTTPException(status_code=413, detail="Arquivo maior que 10 MB.")
             if not data:
                 raise HTTPException(status_code=422, detail="O arquivo está vazio.")
-            return await service.submit_file(data, arquivo.filename, who)
+            from atendimento_tecidos.ingest.extract import UnsupportedFile
+
+            try:
+                return await service.submit_file(data, arquivo.filename, who)
+            except UnsupportedFile as exc:
+                raise HTTPException(status_code=422, detail=str(exc)) from None
         if texto and texto.strip():
             if len(texto) > MAX_TEXT_CHARS:
                 raise HTTPException(status_code=413, detail="Texto muito longo; divida em partes.")

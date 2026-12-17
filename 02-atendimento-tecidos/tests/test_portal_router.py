@@ -150,3 +150,34 @@ def test_upload_without_reader_is_503_and_too_big_is_413(client):
 
 def test_page_has_store_name(client):
     assert "Tecidos Aurora" in client.get("/portal").text
+
+
+class FakeIngest:
+    def __init__(self):
+        self.files, self.texts = [], []
+
+    async def submit_file(self, data, filename, author):
+        from atendimento_tecidos.ingest.extract import sniff
+
+        sniff(data, filename)
+        self.files.append((filename, author))
+        return {"id": 1, "duplicate": None}
+
+    async def submit_text(self, text, author):
+        self.texts.append((text, author))
+        return {"id": 2, "duplicate": None}
+
+
+def test_upload_routes(client):
+    """Arquivo grande demais dá 413, tipo desconhecido dá 422; texto e arquivo válidos vão para a fila com o autor."""
+    _login(client, "Bia")
+    fake = FakeIngest()
+    client.app.state.ingest = fake
+    big = b"x" * (10 * 1024 * 1024 + 1)
+    assert client.post("/portal/api/fontes", files={"arquivo": ("a.txt", big)}).status_code == 413
+    bad = client.post("/portal/api/fontes", files={"arquivo": ("a.pdf", b"MZ\x90\x00\x03" * 200 + b"\x00")})
+    assert bad.status_code == 422 and "reconheci" in bad.json()["detail"]
+    assert client.post("/portal/api/fontes", files={"arquivo": ("t.csv", b"linho;89")}).json()["id"] == 1
+    assert client.post("/portal/api/fontes", data={"texto": "  frete grátis acima de 300  "}).json()["id"] == 2
+    assert fake.files == [("t.csv", "Bia")] and fake.texts == [("frete grátis acima de 300", "Bia")]
+    assert client.post("/portal/api/fontes", data={"texto": "   "}).status_code == 422

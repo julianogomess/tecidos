@@ -20,6 +20,14 @@ class FakeLLM:
         return next(r for s, r in self.results.items() if s.__name__ == schema.__name__)
 
 
+    async def generate_structured_with_images(
+        self, system_prompt: str, user_prompt: str, images: list[bytes], schema: type[BaseModel]
+    ) -> StructuredResult:
+        self.calls.append((system_prompt, user_prompt, schema))
+        self.images = getattr(self, "images", []) + [images]
+        return self.results[schema]
+
+
 class FakeWhatsApp:
     """Test double for WhatsAppClient: records what would be sent."""
 

@@ -59,6 +59,29 @@ def build_models(free_model: str) -> list[str]:
     return [free_model, *PAID_MODELS][:MAX_MODELS]
 
 
+# Agente de entrada do portal (lê arquivos e organiza em rascunhos): aqui a precisão vale mais que o
+# custo e as chamadas são raras. Os dois precisam de structured_outputs; o de imagem, de entrada de
+# imagem. Escolha com a avaliação de evals/ingest e troque por MODELO_PORTAL / MODELO_LEITURA_IMAGEM.
+DEFAULT_PORTAL_MODEL = "google/gemini-2.5-flash"
+DEFAULT_VISION_MODEL = "google/gemini-2.5-flash"
+
+
+def load_portal_configs() -> tuple[Config, Config] | None:
+    """(texto, imagem) para o agente de entrada; None sem OPENROUTER_API_KEY (o portal edita só à mão)."""
+    base = load_config()
+    if not base.api_key:
+        return None
+
+    def with_model(env: str, default: str) -> Config:
+        model = os.environ.get(env, "").strip() or default
+        return Config(
+            api_key=base.api_key, http_referer=base.http_referer, x_title=base.x_title,
+            models=[model], provider={}, temperature=0.1,
+        )
+
+    return with_model("MODELO_PORTAL", DEFAULT_PORTAL_MODEL), with_model("MODELO_LEITURA_IMAGEM", DEFAULT_VISION_MODEL)
+
+
 def load_config() -> Config:
     # Usa os certificados do sistema operacional (ex.: CA corporativa/antivírus)
     # em vez do bundle do certifi, sem desligar a verificação TLS.
