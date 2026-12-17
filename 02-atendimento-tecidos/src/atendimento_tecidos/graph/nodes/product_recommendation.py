@@ -13,11 +13,18 @@ def _clean_price(value) -> float | None:
 
 
 # o que o identifyIntent precisa para entender "quero o segundo" / "esse da Shopee"
-_SHOWN_FIELDS = ("id", "name", "fabricType", "color", "price", "unit", "marketplace")
+_SHOWN_FIELDS = ("id", "name", "fabricType", "colors")
+_SHOWN_OFFER_FIELDS = ("channel", "price", "unit", "mode")
 
 
 def shown(products: list[dict]) -> list[dict]:
-    return [{k: p.get(k) for k in _SHOWN_FIELDS} for p in products]
+    return [
+        {
+            **{k: p.get(k) for k in _SHOWN_FIELDS},
+            "offers": [{k: o.get(k) for k in _SHOWN_OFFER_FIELDS} for o in p.get("offers", [])],
+        }
+        for p in products
+    ]
 
 
 def create_product_recommendation_node(service):
@@ -34,7 +41,8 @@ def create_product_recommendation_node(service):
                 color=clean_text(state.get("color")),
                 usage=clean_text(state.get("usage")),
                 max_price=_clean_price(state.get("maxPrice")),
-                marketplace=clean_text(state.get("marketplace")),
+                channel=clean_text(state.get("channel")),
+                unit=clean_text(state.get("unit")),
                 category=clean_text(state.get("category")),
             )
             logger.info("✅ Found %d product(s)", len(products))

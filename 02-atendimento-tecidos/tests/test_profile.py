@@ -77,8 +77,10 @@ async def test_profile_purged_after_90_days(store, clock):
 @pytest.mark.parametrize("state, expected", [
     ({"intent": "product_recommendation", "fabricType": "linho", "maxPrice": 50.0, "usage": "cortinas"},
      "linho, até R$ 50, para cortinas"),
-    ({"intent": "product_recommendation", "color": "Azul", "marketplace": "shopee", "maxPrice": 39.9},
+    ({"intent": "product_recommendation", "color": "Azul", "channel": "shopee", "maxPrice": 39.9},
      "cor Azul, até R$ 39,90, na Shopee"),
+    ({"intent": "product_recommendation", "fabricType": "crepe", "channel": "loja", "unit": "quilo", "maxPrice": 80},
+     "crepe, até R$ 80 o quilo, na loja"),
     ({"intent": "product_recommendation", "category": "Peças prontas"}, "Peças prontas"),
     ({"intent": "product_recommendation"}, None),
     ({"intent": "faq", "fabricType": "linho"}, None),

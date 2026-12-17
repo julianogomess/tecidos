@@ -218,14 +218,14 @@ async def test_page_shows_store_name_from_content(store, monkeypatch):
     """A página usa o nome da loja de loja.json, não um nome fixo."""
     from pathlib import Path
 
-    from atendimento_tecidos.content import get_content
+    from atendimento_tecidos.content import get_content, reset_content
 
     monkeypatch.setenv("CONTENT_DIR", str(Path(__file__).resolve().parents[1] / "conteudo"))
-    get_content.cache_clear()
+    reset_content()
     try:
         page = _client(store).get("/teste").text
     finally:
-        get_content.cache_clear()
+        reset_content()
     assert "Lebitex Tecidos" in page
     assert "Tecidos Aurora" not in page
     assert "{{NOME}}" not in page

@@ -1,3 +1,6 @@
 from atendimento_tecidos.content import get_content
 
-COMPANY_NAME: str = get_content().store["nome"]
+
+def company_name() -> str:
+    """Nome da loja na versão de conteúdo em vigor."""
+    return get_content().store["nome"]

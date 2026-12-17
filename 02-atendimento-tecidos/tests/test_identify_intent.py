@@ -2,13 +2,13 @@ import json
 
 from langchain_core.messages import HumanMessage
 
-from atendimento_tecidos.company import COMPANY_NAME
+from atendimento_tecidos.company import company_name
 from atendimento_tecidos.graph.nodes.identify_intent import create_identify_intent_node
 from atendimento_tecidos.prompts.v1.identify_intent import INTENTS, IntentSchema, get_system_prompt
-from atendimento_tecidos.services.catalog_service import PRODUCTS, CatalogService
-from atendimento_tecidos.services.faq_service import FAQ_TOPICS
+from atendimento_tecidos.services.catalog_service import CatalogService, products
+from atendimento_tecidos.services.faq_service import faq_topics
 from atendimento_tecidos.services.openrouter_service import StructuredResult
-from atendimento_tecidos.services.social_media_service import SOCIAL_MEDIA
+from atendimento_tecidos.services.social_media_service import social_links
 from tests.fakes import FakeLLM
 
 
@@ -17,7 +17,7 @@ async def test_identify_maps_product_filters():
     data = IntentSchema(
         reasoning="busca de linho com filtros",
         intent="product_recommendation", fabricType="linho", usage="cortinas",
-        maxPrice=60.0, marketplace="shopee",
+        maxPrice=60.0, channel="shopee", unit="metro",
     )
     llm = FakeLLM({IntentSchema: StructuredResult(success=True, data=data)})
     out = await create_identify_intent_node(llm)(
@@ -25,7 +25,7 @@ async def test_identify_maps_product_filters():
     )
     assert {k: v for k, v in out.items() if v is not None} == {
         "intent": "product_recommendation", "fabricType": "linho", "usage": "cortinas",
-        "maxPrice": 60.0, "marketplace": "shopee",
+        "maxPrice": 60.0, "channel": "shopee", "unit": "metro",
     }
     assert out["color"] is None and out["actionData"] is None  # turno anterior zerado
     assert "linho para cortinas" in llm.calls[0][1]
@@ -52,14 +52,14 @@ def test_system_prompt_lists_catalog_and_topics():
     """O prompt de identificação lista os tecidos do catálogo e os tópicos de FAQ."""
     prompt = json.loads(get_system_prompt())
     raw = json.dumps(prompt, ensure_ascii=False)
-    assert COMPANY_NAME in raw
-    for topic in FAQ_TOPICS:
+    assert company_name() in raw
+    for topic in faq_topics():
         assert topic in raw
-    for item in SOCIAL_MEDIA:
+    for item in social_links():
         assert item["network"] in prompt["social_networks"]
-    for fabric in {p["fabricType"] for p in PRODUCTS}:
+    for fabric in {p["fabricType"] for p in products()}:
         assert fabric in prompt["catalog"]["fabricTypes"]
-    assert sorted(prompt["catalog"]["categories"]) == sorted({p["category"] for p in PRODUCTS})
+    assert sorted(prompt["catalog"]["categories"]) == sorted({p["category"] for p in products()})
     assert len(prompt["examples"]) >= 6
     assert set(prompt["intents"]) == set(INTENTS)
 
@@ -132,11 +132,14 @@ def test_intent_schema_enums_are_literal():
     with pytest.raises(ValidationError):
         IntentSchema(reasoning="r", intent="faq", faqTopic="inexistente")
     with pytest.raises(ValidationError):
-        IntentSchema(reasoning="r", intent="product_recommendation", marketplace="amazon")
+        IntentSchema(reasoning="r", intent="product_recommendation", channel="amazon")
+    with pytest.raises(ValidationError):
+        IntentSchema(reasoning="r", intent="product_recommendation", unit="caixa")
     assert IntentSchema(reasoning="r", intent="social_media", socialNetwork="facebook").socialNetwork == "facebook"
     props = IntentSchema.model_json_schema()["properties"]
     assert "enum" in json.dumps(props["faqTopic"])
-    assert "enum" in json.dumps(props["marketplace"])
+    assert "enum" in json.dumps(props["channel"])
+    assert "enum" in json.dumps(props["unit"])
 
 
 def test_prompt_examples_are_valid_and_resolvable():
@@ -148,11 +151,11 @@ def test_prompt_examples_are_valid_and_resolvable():
         if data.intent == "product_recommendation":
             found = catalog.search(
                 fabric_type=data.fabricType, color=data.color, usage=data.usage,
-                max_price=data.maxPrice, marketplace=data.marketplace,
+                max_price=data.maxPrice, channel=data.channel, unit=data.unit,
             )
             assert len(found) >= 1, example
         if data.intent == "faq":
-            assert data.faqTopic in FAQ_TOPICS, example
+            assert data.faqTopic in faq_topics(), example
 
 
 async def test_identify_sends_previous_turn_and_shown_products():
@@ -192,10 +195,10 @@ def test_conversation_examples_are_valid_and_resolvable():
         elif data.intent == "product_recommendation":
             assert catalog.search(
                 fabric_type=data.fabricType, color=data.color, usage=data.usage,
-                max_price=data.maxPrice, marketplace=data.marketplace,
+                max_price=data.maxPrice, channel=data.channel, unit=data.unit,
             ), example
         if data.intent == "faq":
-            assert data.faqTopic in FAQ_TOPICS
+            assert data.faqTopic in faq_topics()
     removal = next(e for e in examples if "Remoção" in e["situation"])
     assert "maxPrice" in removal["previousTurn"] and "maxPrice" not in removal["output"]
 
@@ -205,3 +208,29 @@ def test_product_id_text_is_coerced():
     assert IntentSchema(reasoning="r", intent="product_recommendation", productId="2").productId == 2
     assert IntentSchema(reasoning="r", intent="product_recommendation", productId="null").productId is None
     assert IntentSchema(reasoning="r", intent="product_recommendation", productId=3).productId == 3
+
+
+def test_intent_schema_follows_published_content():
+    """Depois de publicar uma categoria e um tópico de FAQ novos, o schema aceita os valores novos."""
+    from atendimento_tecidos.content import content_from_dict, content_to_dict, get_content, reset_content, set_content
+    from atendimento_tecidos.prompts.v1.identify_intent import intent_schema
+
+    snapshot = content_to_dict(get_content())
+    snapshot["loja"]["nome"] = "Loja Nova"
+    snapshot["faq"].append({"id": "estacionamento", "question": "Tem estacionamento?", "answer": "Sim."})
+    snapshot["catalogo"][0]["category"] = "Categoria Nova"
+    content, errors = content_from_dict(snapshot)
+    assert errors == []
+    set_content(content, 7)
+    try:
+        schema = intent_schema()
+        data = schema(reasoning="r", intent="faq", faqTopic="estacionamento", category="Categoria Nova")
+        assert data.faqTopic == "estacionamento"
+        assert "Loja Nova" in get_system_prompt()
+    finally:
+        reset_content()
+    import pytest
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError):
+        intent_schema()(reasoning="r", intent="faq", faqTopic="estacionamento")

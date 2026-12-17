@@ -24,7 +24,9 @@ class GraphState(TypedDict, total=False):
     color: str
     usage: str
     maxPrice: float
-    marketplace: str
+    # canal de venda (loja, shopee, mercado_livre, whatsapp) e unidade do preço (metro, quilo...)
+    channel: str
+    unit: str
     productId: int
     actionSuccess: bool
     actionError: str

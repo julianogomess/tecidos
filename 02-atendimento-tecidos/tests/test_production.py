@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from atendimento_tecidos.config import Settings, load_settings
-from atendimento_tecidos.content import DEFAULT_CONTENT_DIR, get_content
+from atendimento_tecidos.content import DEFAULT_CONTENT_DIR, get_content, reset_content
 from atendimento_tecidos.server import create_app
 from atendimento_tecidos.storage import Store
 
@@ -82,12 +82,12 @@ def test_privacy_page_without_email_uses_whatsapp(tmp_path, monkeypatch):
     loja["emailPrivacidade"] = ""
     (d / "loja.json").write_text(json.dumps(loja, ensure_ascii=False), encoding="utf-8")
     monkeypatch.setenv("CONTENT_DIR", str(d))
-    get_content.cache_clear()
+    reset_content()
     try:
         html = TestClient(create_app(graph=object())).get("/privacidade").text
     finally:
         monkeypatch.delenv("CONTENT_DIR")
-        get_content.cache_clear()
+        reset_content()
     assert "mailto:" not in html
     assert loja["whatsappLink"] in html
     assert loja["whatsappExibicao"] in html
