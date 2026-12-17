@@ -106,7 +106,7 @@ Os arquivos enviados ficam em `STORAGE_DIR/portal/fontes`, nunca têm link públ
 
 As **notas** publicadas são indexadas (SQLite FTS5, pedaços de ~800 caracteres com título, resumo e palavras-chave gerados pelo modelo); nas dúvidas sobre a loja (`store_question`), o atendimento recebe os 3 trechos mais relevantes e responde só com eles.
 
-Modelos do agente de entrada (precisam de `structured_outputs`; o de imagem, de entrada de imagem): `MODELO_PORTAL` e `MODELO_LEITURA_IMAGEM`, ambos `google/gemini-2.5-flash` por padrão. Sem `OPENROUTER_API_KEY`, o portal funciona só com edição à mão. A avaliação com arquivos reais fica em `evals/ingest/` (veja o README de lá).
+Modelos do agente de entrada (precisam de `structured_outputs`; o de imagem, de entrada de imagem): `MODELO_PORTAL` e `MODELO_LEITURA_IMAGEM`, ambos `google/gemini-3.8-flash` por padrão, com `anthropic/claude-haiku-5.5` de reserva se o escolhido falhar. Sem `OPENROUTER_API_KEY`, o portal funciona só com edição à mão. A avaliação com arquivos reais fica em `evals/ingest/` (veja o README de lá).
 
 ## Pré-requisitos
 

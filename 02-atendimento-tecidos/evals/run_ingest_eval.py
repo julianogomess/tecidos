@@ -2,7 +2,7 @@
 
 Uso (na pasta 02-atendimento-tecidos):
     uv run python evals/run_ingest_eval.py
-    uv run python evals/run_ingest_eval.py --modelo google/gemini-2.5-pro --modelo-imagem google/gemini-2.5-pro
+    uv run python evals/run_ingest_eval.py --modelo google/gemini-4-hydrogen --modelo-imagem google/gemini-4-hydrogen
 """
 
 import argparse

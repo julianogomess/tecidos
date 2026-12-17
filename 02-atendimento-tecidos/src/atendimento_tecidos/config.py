@@ -62,8 +62,10 @@ def build_models(free_model: str) -> list[str]:
 # Agente de entrada do portal (lê arquivos e organiza em rascunhos): aqui a precisão vale mais que o
 # custo e as chamadas são raras. Os dois precisam de structured_outputs; o de imagem, de entrada de
 # imagem. Escolha com a avaliação de evals/ingest e troque por MODELO_PORTAL / MODELO_LEITURA_IMAGEM.
-DEFAULT_PORTAL_MODEL = "google/gemini-2.5-flash"
-DEFAULT_VISION_MODEL = "google/gemini-2.5-flash"
+DEFAULT_PORTAL_MODEL = "google/gemini-3.8-flash"
+DEFAULT_VISION_MODEL = "google/gemini-3.8-flash"
+# usado pelo OpenRouter se o escolhido falhar ou sair do ar (também lê imagem)
+PORTAL_FALLBACK_MODEL = "anthropic/claude-haiku-5.5"
 
 
 def load_portal_configs() -> tuple[Config, Config] | None:
@@ -76,7 +78,7 @@ def load_portal_configs() -> tuple[Config, Config] | None:
         model = os.environ.get(env, "").strip() or default
         return Config(
             api_key=base.api_key, http_referer=base.http_referer, x_title=base.x_title,
-            models=[model], provider={}, temperature=0.1,
+            models=list(dict.fromkeys([model, PORTAL_FALLBACK_MODEL])), provider={}, temperature=0.1,
         )
 
     return with_model("MODELO_PORTAL", DEFAULT_PORTAL_MODEL), with_model("MODELO_LEITURA_IMAGEM", DEFAULT_VISION_MODEL)

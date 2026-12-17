@@ -17,7 +17,7 @@ Roda o agente de verdade (OpenRouter) sobre arquivos e textos reais da loja e co
 
    ```bash
    uv run python evals/run_ingest_eval.py
-   uv run python evals/run_ingest_eval.py --modelo google/gemini-2.5-pro --modelo-imagem google/gemini-2.5-pro
+   uv run python evals/run_ingest_eval.py --modelo google/gemini-4-hydrogen --modelo-imagem google/gemini-4-hydrogen
    ```
 
 O resultado vai para `reports/ingest-eval-<modelo>.json`. Compare modelos pelo número de acertos e de preços inventados, e escolha `MODELO_PORTAL` e `MODELO_LEITURA_IMAGEM`.
